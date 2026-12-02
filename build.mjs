@@ -2,8 +2,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { publicFiles } from "./assets.mjs";
 
 const output = new URL("./dist/server/", import.meta.url);
-const [categoryModule, apiModule, assetEntries] = await Promise.all([
+const [categoryModule, lookupModule, snapshotModule, apiModule, assetEntries] = await Promise.all([
   readFile(new URL("./public/categories.js", import.meta.url), "utf8"),
+  readFile(new URL("./lookup.js", import.meta.url), "utf8"),
+  readFile(new URL("./data/madhyapara-osm.json", import.meta.url), "utf8"),
   readFile(new URL("./api.js", import.meta.url), "utf8"),
   Promise.all(Object.entries(publicFiles).map(async ([path, { name, type }]) => [
     path,
@@ -12,7 +14,9 @@ const [categoryModule, apiModule, assetEntries] = await Promise.all([
 ]);
 
 const worker = `${categoryModule}
-${apiModule.replace(/^import .*\r?\n/, "")}
+const localSnapshot = ${snapshotModule.trim()};
+${lookupModule.replace(/^import .*\r?\n/gm, "")}
+${apiModule.replace(/^import .*\r?\n/gm, "")}
 const assets = ${JSON.stringify(Object.fromEntries(assetEntries))};
 export default {
   fetch(request, env) {

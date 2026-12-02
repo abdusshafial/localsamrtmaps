@@ -1,32 +1,19 @@
-import { categories } from "./categories.js";
-
 const paths = {
   brand: '<path d="M19 10C19 15 12 21 12 21S5 15 5 10a7 7 0 1 1 14 0Z"/><path d="M8.5 10.5h2l1.2-2.5 1.1 4 1.1-1.5h1.6"/>',
   pin: '<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
   pulse: '<path d="M2 12h5l3-7 4 14 3-7h5"/>',
-  search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
-  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
-  map: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/>',
   target: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>',
-  x: '<path d="m6 6 12 12M18 6 6 18"/>',
-  check: '<path d="m5 12 4 4L19 6"/>',
   bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>',
-  water: '<path d="M2 8c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 13c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>',
-  wifi: '<path d="M3 8a14 14 0 0 1 18 0M6 12a9.5 9.5 0 0 1 12 0m-9 4a4.5 4.5 0 0 1 6 0"/><circle cx="12" cy="19" r=".8"/>',
   toilet: '<path d="M4 3h6v8h11a7 7 0 0 1-5 7v3H9v-4a7 7 0 0 1-4-6H4V3Zm1 8h8"/>',
-  plug: '<path d="M8 3v5m8-5v5M6 8h12v3a6 6 0 0 1-12 0V8Zm6 9v4"/>',
   medical: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3Z"/>',
-  card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
   road: '<path d="m6 4-3 16m15-16 3 16M12 4v3m0 3v4m0 3v3"/>'
 };
-
 const icon = (name) => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths[name] + '</svg>';
-const element = (tag, className, content) => {
+const element = (tag, content) => {
   const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (content !== undefined) node.textContent = content;
+  node.textContent = content;
   return node;
 };
 const $ = (id) => document.getElementById(id);
@@ -34,405 +21,167 @@ for (const node of document.querySelectorAll("[data-icon]")) node.innerHTML = ic
 
 const home = [25.55009, 89.06561];
 const homeZoom = 15;
-const nearbyPlaces = [
-  { names: ["মধ্যপাড়া", "moddhapara", "modhapara", "madhyapara", "maddhapara"], position: home, zoom: homeZoom },
-  { names: ["মধ্যপাড়া পাথর খনি", "পাথর খনি", "maddhapara granite mine"], position: [25.5625, 89.06986], zoom: 15 },
-  { names: ["হরিরামপুর", "harirampur"], position: [25.57373, 89.03973], zoom: 15 },
-  { names: ["পার্বতীপুর", "parbatipur"], position: [25.65751, 88.9155], zoom: 14 }
-];
-const number = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 4, useGrouping: false });
+const digits = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 5, useGrouping: false });
 const date = new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
-const coordinates = (lat, lng) => number.format(lat) + ", " + number.format(lng);
-const placeLabel = (report) => report.place || coordinates(report.latitude, report.longitude);
-
-let reports = null;
-let connectionError = false;
-let archive = false;
-let filter = "all";
-let selectedId;
-let listSignature;
-let requestSequence = 0;
-let toastTimer;
+const distance = (meters) => digits.format(meters) + " মিটার";
 let map;
-let mapLayers;
-let picking = false;
-let position;
-let reportType = "live";
-let selectedCategory;
-let pending;
-let sending = false;
-const markers = new Map();
+let resultLayers;
+let selection;
+let activeRequest;
+let toastTimer;
 
-function toast(message) {
+function notify(message) {
   clearTimeout(toastTimer);
   $("toast").textContent = message;
   $("toast").hidden = false;
-  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3800);
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 4500);
 }
 
-function updateConnection(error) {
-  connectionError = error;
-  $("sync-status").textContent = error ? "সংযোগ বিচ্ছিন্ন" : "লাইভ সংযোগ";
-  $("status-dot").className = "status-dot " + (error ? "offline" : "online");
+function makeMarker(point, name, tone, title, layer) {
+  const marker = L.marker(point, {
+    icon: L.divIcon({
+      className: "map-pin-shell", iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -17],
+      html: '<span class="map-pin node color-' + tone + '">' + icon(name) + '</span>'
+    }),
+    title
+  }).addTo(layer);
+  marker.getElement()?.setAttribute("aria-label", title);
+  return marker;
 }
 
-async function refresh() {
-  const request = ++requestSequence;
-  try {
-    const response = await fetch("/api/reports" + (archive ? "?view=archive" : ""), { signal: AbortSignal.timeout(9000) });
-    if (!response.ok) throw new Error();
-    const data = await response.json();
-    if (request !== requestSequence) return;
-    reports = data.reports;
-    updateConnection(false);
-  } catch {
-    if (request !== requestSequence) return;
-    updateConnection(true);
-  }
-  render();
-}
-
-function reportTime(report) {
-  if (report.expiresAt === null) return "স্থায়ী";
-  if (archive) return "মেয়াদ শেষ";
-  const minutes = Math.max(1, Math.ceil((report.expiresAt - Date.now()) / 60000));
-  if (minutes < 60) return number.format(minutes) + " মিনিট বাকি";
-  const hours = Math.ceil(minutes / 60);
-  if (hours < 24) return number.format(hours) + " ঘণ্টা বাকি";
-  return number.format(Math.ceil(hours / 24)) + " দিন বাকি";
-}
-
-function render() {
-  const now = Date.now();
-  const source = reports ?? [];
-  const query = $("search").value.trim().toLocaleLowerCase();
-  const visible = source.filter((report) => {
-    const category = categories[report.category];
-    const validTime = archive || report.expiresAt === null || report.expiresAt > now;
-    const text = [category.label, report.place, report.note].join(" ").toLocaleLowerCase();
-    return validTime && (filter === "all" || category.type === filter) && text.includes(query);
-  });
-  const signature = JSON.stringify([archive, filter, query, connectionError, reports === null, visible]);
-  if (signature === listSignature) {
-    for (const node of $("reports").querySelectorAll("[data-clock]")) {
-      const report = visible.find((entry) => entry.id === node.dataset.clock);
-      const time = reportTime(report);
-      if (node.textContent !== time) node.textContent = time;
-    }
+function showPlaces(id, places, symbol, tone, label, radius) {
+  const container = $(id);
+  if (!places.length) {
+    container.replaceChildren(element("p", digits.format(radius / 1000) + " কিমির মধ্যে ম্যাপে তালিকাভুক্ত " + label + " পাওয়া যায়নি।"));
     return;
   }
-  listSignature = signature;
-  const list = $("reports");
-  const activeId = document.activeElement?.dataset?.report;
-  const contents = visible.map(makeCard);
-  if (!contents.length) {
-    let message = "এখনো কোনো রিপোর্ট নেই। ম্যাপে প্রথম রিপোর্টটি যোগ করুন।";
-    if (archive) message = "এখনো কোনো মেয়াদোত্তীর্ণ রিপোর্ট নেই।";
-    if (query) message = "এই খোঁজে কোনো রিপোর্ট মেলেনি। পরিচিত এলাকার নাম লিখে Enter চাপলে ম্যাপে যেতে পারবেন।";
-    if (reports === null) message = connectionError ? "রিপোর্ট পাওয়া যায়নি। সংযোগ ফিরলে ফিড আবার লোড হবে।" : "রিপোর্ট লোড হচ্ছে…";
-    contents.push(element("div", "empty", message));
+  const list = element("ul", "");
+  for (const place of places) {
+    const title = place.name || label;
+    const entry = element("li", "");
+    const button = element("button", title);
+    button.type = "button";
+    const detail = distance(place.distance) + (place.access === "customers" ? " · গ্রাহকদের জন্য" : "");
+    entry.append(button, element("small", detail));
+    list.append(entry);
+    const marker = makeMarker([place.lat, place.lon], symbol, tone, title, resultLayers);
+    const popup = element("div", title + " · " + detail);
+    marker.bindPopup(popup);
+    button.addEventListener("click", () => {
+      map.panTo(marker.getLatLng());
+      marker.openPopup();
+      if (innerWidth <= 760) $("map-panel").scrollIntoView({ block: "nearest" });
+    });
   }
-  list.replaceChildren(...contents);
-  if (activeId) [...list.children].find((card) => card.dataset.report === activeId)?.focus({ preventScroll: true });
-  renderMarkers(visible);
+  container.replaceChildren(list);
 }
 
-function makeCard(report) {
-  const category = categories[report.category];
-  const card = element("button", "report-card");
-  card.type = "button";
-  card.dataset.report = report.id;
-  if (report.id === selectedId) card.setAttribute("aria-current", "true");
-  const symbol = element("span", "category-icon color-" + category.color);
-  symbol.innerHTML = icon(category.icon);
-  const details = element("span");
-  details.append(element("strong", "report-title", category.label), element("span", "report-place", placeLabel(report)));
-  const meta = element("span", "report-meta");
-  const time = element("span", "", reportTime(report));
-  time.dataset.clock = report.id;
-  meta.append(time);
-  meta.insertAdjacentHTML("beforeend", icon(category.type === "live" ? "clock" : "pin"));
-  card.append(symbol, details, meta);
-  card.addEventListener("click", () => {
-    if (!map) return toast("ম্যাপটি এখনও লোড হয়নি।");
-    if (picking) return choosePosition(report.latitude, report.longitude);
-    showReport(report);
-  });
-  return card;
-}
-
-function reportDetails(report) {
-  const content = element("div");
-  content.append(element("strong", "", categories[report.category].label), element("p", "", placeLabel(report)));
-  if (report.note) content.append(element("p", "", report.note));
-  if (report.radius) content.append(element("p", "", "এলাকার ব্যাসার্ধ " + number.format(report.radius) + " মিটার"));
-  if (report.expiresAt) content.append(element("p", "", "মেয়াদ " + date.format(report.expiresAt)));
-  const action = element("button", "button button-secondary", "এখানে রিপোর্ট দিন");
-  action.type = "button";
-  action.addEventListener("click", () => choosePosition(report.latitude, report.longitude));
-  content.append(action);
-  return content;
-}
-
-function showReport(report) {
-  selectedId = report.id;
-  for (const card of $("reports").querySelectorAll("button")) {
-    if (card.dataset.report === selectedId) card.setAttribute("aria-current", "true");
-    else card.removeAttribute("aria-current");
+function showDirectory(entries) {
+  const result = $("pharmacy-result");
+  for (const entry of entries) {
+    const block = element("p", "");
+    block.className = "directory-entry";
+    const source = element("a", entry.name);
+    source.href = entry.url;
+    block.append(source, " · " + entry.address, element("small", "স্থানীয় ডিরেক্টরির ঠিকানা। সঠিক পিন ও বর্তমানে চালু কি না, যাচাই হয়নি।"));
+    result.append(block);
   }
-  const marker = markers.get(report.id)?.marker;
-  if (!marker) return;
-  if (innerWidth <= 760) document.querySelector(".map-panel").scrollIntoView({ block: "nearest" });
-  map.setView(marker.getLatLng(), Math.max(map.getZoom(), 13), { animate: false });
-  marker.bindPopup(reportDetails(report), { minWidth: 175, maxWidth: 240 }).openPopup();
 }
 
-function renderMarkers(visible) {
-  if (!mapLayers) return;
-  const wanted = new Set(visible.map((report) => report.id));
-  for (const [id, { marker, circle }] of markers) {
-    if (wanted.has(id)) continue;
-    mapLayers.removeLayer(marker);
-    if (circle) mapLayers.removeLayer(circle);
-    markers.delete(id);
+function showDetails({ map: details, power, directory, searchRadius, roadRadius }) {
+  $("power-result").textContent = power.status === "reported"
+    ? "কাছাকাছি বিদ্যুৎ বিভ্রাটের একটি সক্রিয় রিপোর্ট আছে। রিপোর্টের সময় " + date.format(power.at) + "।"
+    : "বিদ্যুৎ আছে কি না যাচাই করার মতো লাইভ তথ্য নেই।";
+  if (!details) {
+    for (const id of ["pharmacy-result", "toilet-result", "road-result"]) $(id).textContent = "ম্যাপের তথ্যসূত্রে এখন সংযোগ হচ্ছে না।";
+    showDirectory(directory);
+    $("lookup-status").textContent = "ম্যাপের ফল অসম্পূর্ণ";
+    $("retry-lookup").hidden = false;
+    return;
   }
-  for (const report of visible) {
-    if (markers.has(report.id)) continue;
-    const latlng = [report.latitude, report.longitude];
-    const category = categories[report.category];
-    const popupOrPick = () => picking ? choosePosition(...latlng) : showReport(report);
-    const circle = report.radius ? L.circle(latlng, {
-      radius: report.radius, color: category.color === "blue" ? "#387cbc" : "#ac6728",
-      weight: 2, fillOpacity: .18, bubblingMouseEvents: false
-    }).addTo(mapLayers).on("click", popupOrPick) : null;
-    const marker = L.marker(latlng, {
-      icon: L.divIcon({
-        className: "map-pin-shell", iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -17],
-        html: '<span class="map-pin ' + category.type + ' color-' + category.color + '">' + icon(category.icon) + '</span>'
-      }),
-      title: category.label + " · " + placeLabel(report)
-    }).addTo(mapLayers).on("click", popupOrPick);
-    marker.getElement()?.setAttribute("aria-label", category.label + " · " + placeLabel(report));
-    markers.set(report.id, { marker, circle });
+  showPlaces("pharmacy-result", details.pharmacy, "medical", "green", "ফার্মেসি", searchRadius);
+  showDirectory(directory);
+  showPlaces("toilet-result", details.toilets, "toilet", "teal", "টয়লেট", searchRadius);
+  const road = details.road;
+  const roadLabel = road?.type === "paved" ? "পাকা রাস্তা" : road?.type === "unpaved" ? "কাঁচা রাস্তা" : "রাস্তার ধরন ম্যাপে উল্লেখ নেই";
+  $("road-result").textContent = road
+    ? (road.name ? road.name + " · " : "") + roadLabel + " · " + distance(road.distance) + " দূরে"
+    : distance(roadRadius) + " এর মধ্যে ম্যাপে কোনো পথ বা রাস্তা পাওয়া যায়নি।";
+  $("lookup-status").textContent = "লোকেশনের তথ্য";
+  if (details.source === "snapshot") {
+    $("map-source-date").textContent = " সংরক্ষিত ম্যাপের তারিখ " + new Intl.DateTimeFormat("bn-BD", { dateStyle: "long", timeZone: "UTC" }).format(new Date(details.snapshotDate)) + "।";
+  }
+}
+
+async function inspect(latitude, longitude) {
+  const lon = ((longitude + 180) % 360 + 360) % 360 - 180;
+  selection = [latitude, lon];
+  activeRequest?.abort();
+  const controller = new AbortController();
+  activeRequest = controller;
+  resultLayers.clearLayers();
+  map.closePopup();
+  makeMarker(selection, "pin", "blue", "নির্বাচিত জায়গা", resultLayers);
+  $("coordinates").textContent = digits.format(latitude) + ", " + digits.format(lon);
+  $("lookup-status").textContent = "তথ্য খোঁজা হচ্ছে…";
+  $("map-source-date").textContent = "";
+  $("results").hidden = false;
+  $("welcome").hidden = true;
+  $("retry-lookup").hidden = true;
+  for (const id of ["pharmacy-result", "toilet-result", "road-result", "power-result"]) $(id).textContent = "তথ্য খোঁজা হচ্ছে…";
+  try {
+    const params = new URLSearchParams({ lat: latitude.toFixed(5), lon: lon.toFixed(5) });
+    const response = await fetch("/api/location?" + params, {
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(16000)])
+    });
+    if (!response.ok) throw new Error("Lookup failed");
+    const result = await response.json();
+    if (!controller.signal.aborted) showDetails(result);
+  } catch {
+    if (controller.signal.aborted) return;
+    for (const id of ["pharmacy-result", "toilet-result", "road-result", "power-result"]) $(id).textContent = "তথ্য পাওয়া যায়নি।";
+    $("lookup-status").textContent = "লোকেশনের তথ্য আনা যায়নি";
+    $("retry-lookup").hidden = false;
   }
 }
 
 function setupMap() {
   if (!globalThis.L) {
     $("map-failure").hidden = false;
-    $("start-report").disabled = true;
+    $("pick-center").disabled = true;
+    $("retry-map").addEventListener("click", () => location.reload(), { once: true });
     return;
   }
-  map = L.map("map", { zoomControl: false, scrollWheelZoom: true, minZoom: 3, maxZoom: 19 }).setView(home, homeZoom);
+  map = L.map("map", { zoomControl: false, minZoom: 3, maxZoom: 19 }).setView(home, homeZoom);
   map.attributionControl.setPrefix(false);
   const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(map);
-  let failures = 0;
-  tiles.on("loading", () => { failures = 0; });
-  tiles.on("tileerror", () => { failures++; });
-  tiles.on("load", () => { $("map-failure").hidden = failures === 0; });
-  $("retry-map").addEventListener("click", () => tiles.redraw());
-  mapLayers = L.layerGroup().addTo(map);
-  map.on("click", ({ latlng }) => {
-    if (picking) choosePosition(latlng.lat, latlng.lng);
+  let tileLoaded = false;
+  tiles.on("tileload", () => { tileLoaded = true; $("map-failure").hidden = true; });
+  tiles.on("load", () => { $("map-failure").hidden = tileLoaded; });
+  $("retry-map").addEventListener("click", () => { tileLoaded = false; tiles.redraw(); });
+  resultLayers = L.layerGroup().addTo(map);
+  map.on("click", ({ latlng }) => { void inspect(latlng.lat, latlng.lng); });
+  $("pick-center").addEventListener("click", () => {
+    const { lat, lng } = map.getCenter();
+    void inspect(lat, lng);
   });
-  $("map").addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && picking) setPicking(false, true);
-  });
+  $("retry-lookup").addEventListener("click", () => { if (selection) void inspect(...selection); });
   $("home").addEventListener("click", () => map.setView(home, homeZoom));
   $("zoom-in").addEventListener("click", () => map.zoomIn());
   $("zoom-out").addEventListener("click", () => map.zoomOut());
   $("locate").addEventListener("click", () => {
-    if (!navigator.geolocation) return toast("এই ব্রাউজারে অবস্থান পাওয়া যাচ্ছে না।");
+    if (!navigator.geolocation) return notify("এই ব্রাউজারে অবস্থান পাওয়া যাচ্ছে না।");
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => map.setView([coords.latitude, coords.longitude], 16),
-      () => toast("অবস্থান পাওয়া যায়নি। ব্রাউজারের লোকেশন অনুমতি দেখুন।"),
+      ({ coords }) => {
+        map.setView([coords.latitude, coords.longitude], 16);
+        void inspect(coords.latitude, coords.longitude);
+      },
+      () => notify("অবস্থান পাওয়া যায়নি। ব্রাউজারের লোকেশন অনুমতি দেখুন।"),
       { timeout: 7000, maximumAge: 30000 }
     );
   });
-  if (reports !== null) {
-    listSignature = undefined;
-    render();
-  }
 }
-
-function setPicking(value, restoreFocus = false) {
-  picking = value;
-  $("pick-panel").hidden = !value;
-  $("map").classList.toggle("picking", value);
-  $("start-report").setAttribute("aria-pressed", String(value));
-  if (value) {
-    map.closePopup();
-    document.querySelector(".map-panel").scrollIntoView({ block: "nearest" });
-    $("pick-center").focus({ preventScroll: true });
-  } else if (restoreFocus) {
-    $("start-report").focus({ preventScroll: true });
-  }
-}
-
-function choosePosition(latitude, longitude) {
-  position = {
-    latitude: Number(latitude.toFixed(6)),
-    longitude: Number((((longitude + 180) % 360 + 360) % 360 - 180).toFixed(6))
-  };
-  if (Math.abs(position.latitude) > 85) return toast("ম্যাপে আরেকটি জায়গা বেছে নিন।");
-  setPicking(false);
-  map.closePopup();
-  $("coordinates").textContent = coordinates(position.latitude, position.longitude);
-  $("report-form").reset();
-  $("report-error").hidden = true;
-  pending = undefined;
-  setReportType("live");
-  $("report-dialog").showModal();
-}
-
-function setReportType(type) {
-  reportType = type;
-  selectedCategory = undefined;
-  for (const button of document.querySelectorAll("[data-type]")) {
-    button.setAttribute("aria-pressed", String(button.dataset.type === type));
-  }
-  $("live-fields").hidden = type !== "live";
-  const options = Object.entries(categories).filter(([, category]) => category.type === type).map(([key, category]) => {
-    const button = element("button");
-    button.type = "button";
-    button.setAttribute("aria-pressed", "false");
-    button.innerHTML = icon(category.icon);
-    button.append(category.label);
-    button.addEventListener("click", () => {
-      selectedCategory = key;
-      for (const option of $("category-select").children) option.setAttribute("aria-pressed", String(option === button));
-      $("report-error").hidden = true;
-    });
-    return button;
-  });
-  $("category-select").replaceChildren(...options);
-}
-
-function reportId() {
-  if (crypto.randomUUID) return crypto.randomUUID();
-  const parts = [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, "0"));
-  return [parts.slice(0, 4), parts.slice(4, 6), parts.slice(6, 8), parts.slice(8, 10), parts.slice(10)].map((part) => part.join("")).join("-");
-}
-
-async function submitReport(event) {
-  event.preventDefault();
-  if (sending) return;
-  const message = $("report-error");
-  if (!selectedCategory) {
-    message.textContent = "একটি ক্যাটাগরি বেছে নিন।";
-    message.hidden = false;
-    $("category-select").firstElementChild?.focus();
-    return;
-  }
-  const live = reportType === "live";
-  const details = {
-    category: selectedCategory, ...position,
-    radius: live ? Number($("radius").value) : 0,
-    duration: live ? Number($("duration").value) : null,
-    place: $("place").value.trim(), note: $("note").value.trim()
-  };
-  const signature = JSON.stringify(details);
-  if (signature !== pending?.signature) pending = { signature, id: reportId() };
-  const inputs = [...event.currentTarget.querySelectorAll("button, input, select, textarea")];
-  sending = true;
-  inputs.forEach((input) => { input.disabled = true; });
-  $("submit-label").textContent = "জমা হচ্ছে…";
-  message.hidden = true;
-  try {
-    const response = await fetch("/api/reports", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: pending.id, ...details }),
-      signal: AbortSignal.timeout(10000)
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error);
-    ++requestSequence;
-    reports = [data.report, ...(archive ? [] : (reports ?? []).filter((report) => report.id !== data.report.id))];
-    selectedId = data.report.id;
-    setArchive(false);
-    setFilter("all");
-    $("search").value = "";
-    updateConnection(false);
-    render();
-    $("report-dialog").close();
-    showReport(data.report);
-    toast("রিপোর্টটি ম্যাপে যোগ হয়েছে।");
-    void refresh();
-  } catch (failure) {
-    message.textContent = failure instanceof Error && failure.message.includes("রিপোর্ট")
-      ? failure.message : "রিপোর্ট জমা দেওয়া যায়নি। আবার চেষ্টা করুন।";
-    message.hidden = false;
-  } finally {
-    sending = false;
-    inputs.forEach((input) => { input.disabled = false; });
-    $("submit-label").textContent = "রিপোর্ট জমা দিন";
-    if (!$("report-dialog").open) $("start-report").focus({ preventScroll: true });
-  }
-}
-
-function setFilter(value) {
-  filter = value;
-  for (const button of document.querySelectorAll("[data-filter]")) {
-    button.setAttribute("aria-pressed", String(button.dataset.filter === value));
-  }
-}
-
-function setArchive(value) {
-  archive = value;
-  $("archive").setAttribute("aria-pressed", String(value));
-  $("archive").querySelector("span:last-child").textContent = value ? "সক্রিয় রিপোর্ট" : "আর্কাইভ";
-  $("list-title").textContent = value ? "মেয়াদোত্তীর্ণ রিপোর্ট" : "সাম্প্রতিক রিপোর্ট";
-}
-
-$("archive").addEventListener("click", () => {
-  setArchive(!archive);
-  setFilter("all");
-  reports = null;
-  render();
-  void refresh();
-});
-for (const button of document.querySelectorAll("[data-filter]")) {
-  button.addEventListener("click", () => {
-    if (archive) {
-      setArchive(false);
-      reports = null;
-      void refresh();
-    }
-    setFilter(button.dataset.filter);
-    render();
-  });
-}
-$("search").addEventListener("input", render);
-$("search-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const query = $("search").value.trim().toLocaleLowerCase();
-  if (!query || !map) return;
-  const place = nearbyPlaces.find(({ names }) => names.some((name) => name.normalize().startsWith(query.normalize())));
-  if (place) {
-    map.setView(place.position, place.zoom);
-    document.querySelector(".map-panel").scrollIntoView({ block: "nearest" });
-  } else {
-    $("reports").querySelector("button")?.click();
-  }
-});
-$("start-report").addEventListener("click", () => setPicking(!picking));
-$("cancel-pick").addEventListener("click", () => setPicking(false, true));
-$("pick-center").addEventListener("click", () => {
-  const { lat, lng } = map.getCenter();
-  choosePosition(lat, lng);
-});
-for (const button of document.querySelectorAll("[data-type]")) {
-  button.addEventListener("click", () => setReportType(button.dataset.type));
-}
-$("report-form").addEventListener("submit", submitReport);
-$("close-report").addEventListener("click", () => $("report-dialog").close());
-$("report-dialog").addEventListener("cancel", (event) => { if (sending) event.preventDefault(); });
-$("report-dialog").addEventListener("close", () => { if (!sending) $("start-report").focus({ preventScroll: true }); });
-if (!globalThis.L) $("retry-map").addEventListener("click", () => location.reload(), { once: true });
 
 setupMap();
-void refresh();
-setInterval(() => { if (!document.hidden) void refresh(); }, 8000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) void refresh(); });

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7f3">
-  <meta name="description" content="দিনাজপুরের পার্বতীপুর উপজেলার মধ্যপাড়ার লাইভ পরিস্থিতি ও প্রয়োজনীয় ঠিকানা দেখুন এবং যোগ করুন।">
+  <meta name="description" content="মধ্যপাড়ার ম্যাপে জায়গা বেছে কাছের ফার্মেসি, টয়লেট, রাস্তার ধরন এবং বিদ্যুৎ পরিস্থিতি দেখুন।">
   <title>লোকালপালস — মধ্যপাড়ার লাইভ ম্যাপ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,46 +22,38 @@
     </div>
     <div class="header-tools">
       <button class="button button-plain location-action" id="home" type="button"><span data-icon="pin"></span><span>মধ্যপাড়া, দিনাজপুর</span></button>
-      <button class="button button-primary start-report" id="start-report" type="button"><span data-icon="plus"></span>রিপোর্ট দিন</button>
+      <button class="button button-primary center-action" id="pick-center" type="button"><span data-icon="target"></span>ম্যাপের কেন্দ্র বেছে নিন</button>
     </div>
   </header>
 
   <main class="workspace">
     <section class="feed" aria-labelledby="feed-title">
       <div class="intro">
-        <div class="eyebrow"><span data-icon="pulse"></span> এলাকার লাইভ ম্যাপ</div>
-        <h1 id="feed-title">মধ্যপাড়ার খবর</h1>
-        <p>এখন কী হচ্ছে আর কোথায় কী পাবেন, এক ম্যাপেই দেখুন।</p>
+        <div class="eyebrow"><span data-icon="pulse"></span> মধ্যপাড়ার লাইভ ম্যাপ</div>
+        <h1 id="feed-title">এই জায়গায় কী আছে?</h1>
+        <p>ম্যাপে একটি জায়গা বেছে নিন। আশপাশের তথ্য নিজে থেকেই দেখাবে।</p>
       </div>
-      <form class="search" id="search-form" role="search">
-        <span data-icon="search"></span>
-        <input id="search" type="search" autocomplete="off" placeholder="এলাকা বা ক্যাটাগরি খুঁজুন" aria-label="এলাকা বা ক্যাটাগরি খুঁজুন">
-      </form>
-      <div class="filters" role="group" aria-label="রিপোর্টের ধরন">
-        <button class="filter" type="button" data-filter="all" aria-pressed="true">সব</button>
-        <button class="filter" type="button" data-filter="live" aria-pressed="false"><span data-icon="pulse"></span>লাইভ</button>
-        <button class="filter" type="button" data-filter="node" aria-pressed="false"><span data-icon="pin"></span>স্থায়ী পয়েন্ট</button>
+      <div class="lookup-heading">
+        <div>
+          <h2 id="lookup-status" aria-live="polite">জায়গা বেছে নিন</h2>
+          <span id="coordinates"></span>
+        </div>
+        <button class="button button-secondary" id="retry-lookup" type="button" hidden>আবার দেখুন</button>
       </div>
-      <div class="feed-heading">
-        <h2 id="list-title">সাম্প্রতিক রিপোর্ট</h2>
-        <button class="archive-button" type="button" id="archive" aria-pressed="false"><span data-icon="clock"></span><span>আর্কাইভ</span></button>
-      </div>
-      <div class="report-list" id="reports" aria-labelledby="list-title">
-        <div class="empty">রিপোর্ট লোড হচ্ছে…</div>
+      <div class="empty" id="welcome">ম্যাপের যেকোনো জায়গায় ট্যাপ করুন অথবা ম্যাপের কেন্দ্র নির্বাচন করুন।</div>
+      <div class="lookup-results" id="results" hidden>
+        <article class="detail-card"><span class="category-icon color-green" data-icon="medical"></span><div><h3>কাছের ফার্মেসি</h3><div id="pharmacy-result"></div></div></article>
+        <article class="detail-card"><span class="category-icon color-teal" data-icon="toilet"></span><div><h3>কাছের টয়লেট</h3><div id="toilet-result"></div></div></article>
+        <article class="detail-card"><span class="category-icon color-rose" data-icon="road"></span><div><h3>রাস্তার ধরন</h3><div id="road-result"></div></div></article>
+        <article class="detail-card"><span class="category-icon color-amber" data-icon="bolt"></span><div><h3>বিদ্যুৎ পরিস্থিতি</h3><div id="power-result"></div></div></article>
+        <p class="lookup-source">ফার্মেসি, টয়লেট ও রাস্তার উৎস <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>।<span id="map-source-date"></span></p>
       </div>
     </section>
 
-    <section class="map-panel" aria-label="এলাকার ইন্টার‌্যাক্টিভ ম্যাপ">
+    <section class="map-panel" id="map-panel" aria-label="এলাকার ইন্টার‌্যাক্টিভ ম্যাপ">
       <div id="map" tabindex="0" aria-label="ম্যাপ। দিক নির্দেশক কী দিয়ে সরান।"></div>
       <div class="map-top">
-        <div class="map-tag"><span data-icon="map"></span><span>মধ্যপাড়ার ম্যাপ</span></div>
-        <div class="map-tag map-state"><span class="status-dot" id="status-dot"></span><span id="sync-status">সংযোগ হচ্ছে</span></div>
-      </div>
-      <div class="pick-panel" id="pick-panel" hidden>
-        <span data-icon="pin"></span>
-        <div><strong>ম্যাপে জায়গা বেছে নিন</strong><small>পিন বা এলাকার কেন্দ্রে ট্যাপ করুন।</small></div>
-        <button class="button button-plain" id="cancel-pick" type="button" aria-label="লোকেশন নির্বাচন বাতিল"><span data-icon="x"></span></button>
-        <button class="button button-primary" id="pick-center" type="button">ম্যাপের কেন্দ্র নিন</button>
+        <div class="map-tag"><span data-icon="pin"></span><span>মধ্যপাড়ার ম্যাপ</span></div>
       </div>
       <div class="map-controls">
         <button type="button" id="locate" aria-label="আমার অবস্থান" title="আমার অবস্থান"><span data-icon="target"></span></button>
@@ -70,9 +62,6 @@
           <button type="button" id="zoom-out" aria-label="ম্যাপ ছোট করুন" title="ম্যাপ ছোট করুন"><span data-icon="minus"></span></button>
         </div>
       </div>
-      <div class="map-legend" aria-label="ম্যাপের চিহ্ন">
-        <span><i class="legend-live"></i>লাইভ রিপোর্ট</span><span><i class="legend-node"></i>স্থায়ী পয়েন্ট</span>
-      </div>
       <div class="map-failure" id="map-failure" role="status" hidden>
         <strong>ম্যাপ লোড করা যায়নি</strong>
         <button type="button" class="button button-secondary" id="retry-map">আবার চেষ্টা করুন</button>
@@ -80,42 +69,7 @@
     </section>
   </main>
 
-  <dialog id="report-dialog" aria-labelledby="report-title">
-    <form id="report-form">
-      <div class="dialog-heading">
-        <div>
-          <div class="eyebrow"><span data-icon="pin"></span> <span id="coordinates"></span></div>
-          <h2 id="report-title">রিপোর্ট দিন</h2>
-        </div>
-        <button class="button button-plain" id="close-report" type="button" aria-label="রিপোর্ট ফর্ম বন্ধ করুন"><span data-icon="x"></span></button>
-      </div>
-      <div class="type-selector" role="group" aria-label="রিপোর্টের ধরন">
-        <button type="button" data-type="live" aria-pressed="true"><span data-icon="pulse"></span> লাইভ আপডেট</button>
-        <button type="button" data-type="node" aria-pressed="false"><span data-icon="pin"></span> স্থায়ী পয়েন্ট</button>
-      </div>
-      <fieldset>
-        <legend>ক্যাটাগরি বেছে নিন</legend>
-        <div class="category-select" id="category-select"></div>
-      </fieldset>
-      <div class="form-row" id="live-fields">
-        <label>মেয়াদ
-          <select id="duration"><option value="2">২ ঘণ্টা</option><option value="6" selected>৬ ঘণ্টা</option><option value="24">১ দিন</option><option value="72">৩ দিন</option><option value="168">৭ দিন</option></select>
-        </label>
-        <label>লোকেশনের ধরন
-          <select id="radius"><option value="0">পিন</option><option value="150">এলাকা · ১৫০ মিটার</option><option value="300">এলাকা · ৩০০ মিটার</option><option value="500">এলাকা · ৫০০ মিটার</option></select>
-        </label>
-      </div>
-      <label>জায়গার নাম <span class="optional">(ঐচ্ছিক)</span>
-        <input id="place" maxlength="80" placeholder="যেমন মধ্যপাড়া বাজার">
-      </label>
-      <label>বিস্তারিত <span class="optional">(ঐচ্ছিক)</span>
-        <textarea id="note" maxlength="280" rows="2" placeholder="যেমন মূল রাস্তার পাশের গলি"></textarea>
-      </label>
-      <p id="report-error" role="alert" hidden></p>
-      <button class="button button-primary submit-report" type="submit"><span data-icon="check"></span><span id="submit-label">রিপোর্ট জমা দিন</span></button>
-    </form>
-  </dialog>
   <div id="toast" class="toast" role="status" hidden></div>
-  <noscript>ম্যাপ ও রিপোর্ট ব্যবহার করতে জাভাস্ক্রিপ্ট চালু করুন।</noscript>
+  <noscript>ম্যাপের তথ্য দেখতে জাভাস্ক্রিপ্ট চালু করুন।</noscript>
 </body>
 </html>
