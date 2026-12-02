@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7f3">
-  <meta name="description" content="কমিউনিটি ম্যাপে আপনার এলাকার লাইভ পরিস্থিতি ও প্রয়োজনীয় ঠিকানা দেখুন এবং যোগ করুন।">
-  <title>লোকালপালস — এলাকার লাইভ ম্যাপ</title>
+  <meta name="description" content="দিনাজপুরের পার্বতীপুর উপজেলার মধ্যপাড়ার লাইভ পরিস্থিতি ও প্রয়োজনীয় ঠিকানা দেখুন এবং যোগ করুন।">
+  <title>লোকালপালস — মধ্যপাড়ার লাইভ ম্যাপ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -18,10 +18,10 @@
   <header class="header">
     <div class="brand">
       <span class="brand-icon" data-icon="brand"></span>
-      <span><strong>লোকালপালস</strong><small>কমিউনিটি ম্যাপ</small></span>
+      <span><strong>লোকালপালস</strong><small>মধ্যপাড়া, পার্বতীপুর</small></span>
     </div>
     <div class="header-tools">
-      <button class="button button-plain location-action" id="home" type="button"><span data-icon="pin"></span><span>ঢাকা, বাংলাদেশ</span></button>
+      <button class="button button-plain location-action" id="home" type="button"><span data-icon="pin"></span><span>মধ্যপাড়া, দিনাজপুর</span></button>
       <button class="button button-primary start-report" id="start-report" type="button"><span data-icon="plus"></span>রিপোর্ট দিন</button>
     </div>
   </header>
@@ -30,7 +30,7 @@
     <section class="feed" aria-labelledby="feed-title">
       <div class="intro">
         <div class="eyebrow"><span data-icon="pulse"></span> এলাকার লাইভ ম্যাপ</div>
-        <h1 id="feed-title">আপনার এলাকার খবর</h1>
+        <h1 id="feed-title">মধ্যপাড়ার খবর</h1>
         <p>এখন কী হচ্ছে আর কোথায় কী পাবেন, এক ম্যাপেই দেখুন।</p>
       </div>
       <form class="search" id="search-form" role="search">
@@ -46,7 +46,6 @@
         <h2 id="list-title">সাম্প্রতিক রিপোর্ট</h2>
         <button class="archive-button" type="button" id="archive" aria-pressed="false"><span data-icon="clock"></span><span>আর্কাইভ</span></button>
       </div>
-      <p class="feed-context" id="feed-context" hidden></p>
       <div class="report-list" id="reports" aria-labelledby="list-title">
         <div class="empty">রিপোর্ট লোড হচ্ছে…</div>
       </div>
@@ -55,7 +54,7 @@
     <section class="map-panel" aria-label="এলাকার ইন্টার‌্যাক্টিভ ম্যাপ">
       <div id="map" tabindex="0" aria-label="ম্যাপ। দিক নির্দেশক কী দিয়ে সরান।"></div>
       <div class="map-top">
-        <div class="map-tag"><span data-icon="map"></span><span>এলাকার ম্যাপ</span></div>
+        <div class="map-tag"><span data-icon="map"></span><span>মধ্যপাড়ার ম্যাপ</span></div>
         <div class="map-tag map-state"><span class="status-dot" id="status-dot"></span><span id="sync-status">সংযোগ হচ্ছে</span></div>
       </div>
       <div class="pick-panel" id="pick-panel" hidden>
@@ -107,7 +106,7 @@
         </label>
       </div>
       <label>জায়গার নাম <span class="optional">(ঐচ্ছিক)</span>
-        <input id="place" maxlength="80" placeholder="যেমন ধানমন্ডি ২৭">
+        <input id="place" maxlength="80" placeholder="যেমন মধ্যপাড়া বাজার">
       </label>
       <label>বিস্তারিত <span class="optional">(ঐচ্ছিক)</span>
         <textarea id="note" maxlength="280" rows="2" placeholder="যেমন মূল রাস্তার পাশের গলি"></textarea>

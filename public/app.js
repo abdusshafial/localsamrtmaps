@@ -32,35 +32,20 @@ const element = (tag, className, content) => {
 const $ = (id) => document.getElementById(id);
 for (const node of document.querySelectorAll("[data-icon]")) node.innerHTML = icon(node.dataset.icon);
 
-const home = [23.7604, 90.3909];
-const districts = [
-  ["ধানমন্ডি", "dhanmondi", 23.7466, 90.3748],
-  ["মোহাম্মদপুর", "mohammadpur", 23.7571, 90.3658],
-  ["কারওয়ান বাজার", "karwan bazar", 23.75, 90.3938],
-  ["ফার্মগেট", "farmgate", 23.7572, 90.3884],
-  ["গুলশান", "gulshan", 23.7936, 90.4149],
-  ["মিরপুর", "mirpur", 23.8147, 90.3664],
-  ["বনানী", "banani", 23.7939, 90.4042],
-  ["রমনা", "ramna", 23.7375, 90.4001],
-  ["উত্তরা", "uttara", 23.8759, 90.3795]
+const home = [25.55009, 89.06561];
+const homeZoom = 15;
+const nearbyPlaces = [
+  { names: ["মধ্যপাড়া", "moddhapara", "modhapara", "madhyapara", "maddhapara"], position: home, zoom: homeZoom },
+  { names: ["মধ্যপাড়া পাথর খনি", "পাথর খনি", "maddhapara granite mine"], position: [25.5625, 89.06986], zoom: 15 },
+  { names: ["হরিরামপুর", "harirampur"], position: [25.57373, 89.03973], zoom: 15 },
+  { names: ["পার্বতীপুর", "parbatipur"], position: [25.65751, 88.9155], zoom: 14 }
 ];
-const samples = [
-  ["power", "ধানমন্ডি ২৭", 23.7554, 90.3759, 0],
-  ["flood", "মোহাম্মদপুর", 23.7665, 90.3638, 300],
-  ["pharmacy", "ফার্মগেট", 23.7594, 90.3886, 0],
-  ["network", "কারওয়ান বাজার", 23.7479, 90.3949, 0],
-  ["ev", "তেজগাঁও", 23.7722, 90.4084, 0],
-  ["toilet", "রমনা", 23.7368, 90.4048, 0]
-].map(([category, place, latitude, longitude, radius]) => ({
-  id: "sample-" + category, category, place, latitude, longitude, radius, note: "", sample: true
-}));
 const number = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 4, useGrouping: false });
 const date = new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
 const coordinates = (lat, lng) => number.format(lat) + ", " + number.format(lng);
 const placeLabel = (report) => report.place || coordinates(report.latitude, report.longitude);
 
 let reports = null;
-let communityHistory = false;
 let connectionError = false;
 let archive = false;
 let filter = "all";
@@ -99,7 +84,6 @@ async function refresh() {
     const data = await response.json();
     if (request !== requestSequence) return;
     reports = data.reports;
-    communityHistory = data.hasCommunityReports ?? (communityHistory || reports.length > 0);
     updateConnection(false);
   } catch {
     if (request !== requestSequence) return;
@@ -109,7 +93,6 @@ async function refresh() {
 }
 
 function reportTime(report) {
-  if (report.sample) return "নমুনা";
   if (report.expiresAt === null) return "স্থায়ী";
   if (archive) return "মেয়াদ শেষ";
   const minutes = Math.max(1, Math.ceil((report.expiresAt - Date.now()) / 60000));
@@ -121,16 +104,15 @@ function reportTime(report) {
 
 function render() {
   const now = Date.now();
-  const demo = reports?.length === 0 && !communityHistory && !archive && !connectionError;
-  const source = demo ? samples : (reports ?? []);
+  const source = reports ?? [];
   const query = $("search").value.trim().toLocaleLowerCase();
   const visible = source.filter((report) => {
     const category = categories[report.category];
-    const validTime = report.sample || archive || report.expiresAt === null || report.expiresAt > now;
+    const validTime = archive || report.expiresAt === null || report.expiresAt > now;
     const text = [category.label, report.place, report.note].join(" ").toLocaleLowerCase();
     return validTime && (filter === "all" || category.type === filter) && text.includes(query);
   });
-  const signature = JSON.stringify([archive, filter, query, connectionError, reports === null, demo, visible]);
+  const signature = JSON.stringify([archive, filter, query, connectionError, reports === null, visible]);
   if (signature === listSignature) {
     for (const node of $("reports").querySelectorAll("[data-clock]")) {
       const report = visible.find((entry) => entry.id === node.dataset.clock);
@@ -140,10 +122,6 @@ function render() {
     return;
   }
   listSignature = signature;
-  const context = $("feed-context");
-  context.hidden = !demo;
-  context.textContent = demo ? "ম্যাপের ব্যবহার দেখাতে নমুনা পিন দেখানো হচ্ছে।" : "";
-
   const list = $("reports");
   const activeId = document.activeElement?.dataset?.report;
   const contents = visible.map(makeCard);
@@ -188,8 +166,7 @@ function reportDetails(report) {
   content.append(element("strong", "", categories[report.category].label), element("p", "", placeLabel(report)));
   if (report.note) content.append(element("p", "", report.note));
   if (report.radius) content.append(element("p", "", "এলাকার ব্যাসার্ধ " + number.format(report.radius) + " মিটার"));
-  if (report.sample) content.append(element("p", "", "এটি একটি নমুনা পিন।"));
-  else if (report.expiresAt) content.append(element("p", "", "মেয়াদ " + date.format(report.expiresAt)));
+  if (report.expiresAt) content.append(element("p", "", "মেয়াদ " + date.format(report.expiresAt)));
   const action = element("button", "button button-secondary", "এখানে রিপোর্ট দিন");
   action.type = "button";
   action.addEventListener("click", () => choosePosition(report.latitude, report.longitude));
@@ -246,7 +223,7 @@ function setupMap() {
     $("start-report").disabled = true;
     return;
   }
-  map = L.map("map", { zoomControl: false, scrollWheelZoom: true, minZoom: 3, maxZoom: 19 }).setView(home, 13);
+  map = L.map("map", { zoomControl: false, scrollWheelZoom: true, minZoom: 3, maxZoom: 19 }).setView(home, homeZoom);
   map.attributionControl.setPrefix(false);
   const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -263,7 +240,7 @@ function setupMap() {
   $("map").addEventListener("keydown", (event) => {
     if (event.key === "Escape" && picking) setPicking(false, true);
   });
-  $("home").addEventListener("click", () => map.setView(home, 13));
+  $("home").addEventListener("click", () => map.setView(home, homeZoom));
   $("zoom-in").addEventListener("click", () => map.zoomIn());
   $("zoom-out").addEventListener("click", () => map.zoomOut());
   $("locate").addEventListener("click", () => {
@@ -374,7 +351,6 @@ async function submitReport(event) {
     ++requestSequence;
     reports = [data.report, ...(archive ? [] : (reports ?? []).filter((report) => report.id !== data.report.id))];
     selectedId = data.report.id;
-    communityHistory = true;
     setArchive(false);
     setFilter("all");
     $("search").value = "";
@@ -433,9 +409,9 @@ $("search-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const query = $("search").value.trim().toLocaleLowerCase();
   if (!query || !map) return;
-  const district = districts.find(([name, alias]) => name.startsWith(query) || alias.startsWith(query));
-  if (district) {
-    map.setView(district.slice(2), 15);
+  const place = nearbyPlaces.find(({ names }) => names.some((name) => name.normalize().startsWith(query.normalize())));
+  if (place) {
+    map.setView(place.position, place.zoom);
     document.querySelector(".map-panel").scrollIntoView({ block: "nearest" });
   } else {
     $("reports").querySelector("button")?.click();
