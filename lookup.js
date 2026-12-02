@@ -4,6 +4,7 @@ const searchRadius = 1500;
 const roadRadius = 75;
 const metersPerDegree = 111195;
 const mapCache = new Map();
+const weatherCache = new Map();
 const endpoints = [
   "https://overpass.private.coffee/api/interpreter",
   "https://overpass-api.de/api/interpreter"
@@ -17,37 +18,49 @@ function pointOffset(origin, point) {
   return [longitudeDelta * scale, (point.lat - origin.lat) * metersPerDegree];
 }
 
-function segmentDistance([ax, ay], [bx, by]) {
+function segmentProjection([ax, ay], [bx, by]) {
   const dx = bx - ax;
   const dy = by - ay;
   const length = dx * dx + dy * dy;
   const progress = length ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length)) : 0;
-  return Math.hypot(ax + progress * dx, ay + progress * dy);
+  return { distance: Math.hypot(ax + progress * dx, ay + progress * dy), progress };
 }
 
 export function findMapDetails(origin, elements) {
-  const pharmacy = [];
-  const toilets = [];
+  const places = { pharmacy: [], toilets: [], ev: [], atm: [], damage: [] };
   let road = null;
   let roadDistance = Infinity;
   for (const item of elements) {
     const tags = item.tags ?? {};
-    if (tags.amenity === "pharmacy" || tags.amenity === "toilets") {
+    const key = tags.amenity === "charging_station" ? "ev" : tags.atm === "yes" ? "atm" : tags.amenity;
+    if (key && Object.hasOwn(places, key) && tags.access !== "private") {
       const point = item.center ?? item;
       if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon)) continue;
       const distance = Math.hypot(...pointOffset(origin, point));
       if (distance > searchRadius) continue;
-      const target = tags.amenity === "pharmacy" ? pharmacy : toilets;
-      target.push({
+      places[key].push({
         lat: point.lat, lon: point.lon, distance: Math.round(distance),
-        name: tags["name:bn"] ?? tags.name ?? "", access: tags.access ?? null
+        name: tags["name:bn"] ?? tags.name ?? "", access: tags.access ?? null,
+        open24: tags.opening_hours?.trim() === "24/7"
       });
     }
     if (!tags.highway || !Array.isArray(item.geometry)) continue;
     const positions = item.geometry.map((point) => point ? pointOffset(origin, point) : null);
+    let closestSegment = null;
+    let closestDistance = Infinity;
     for (let i = 1; i < positions.length; i++) {
       if (!positions[i - 1] || !positions[i]) continue;
-      const distance = segmentDistance(positions[i - 1], positions[i]);
+      const { distance, progress } = segmentProjection(positions[i - 1], positions[i]);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        const from = item.geometry[i - 1];
+        const to = item.geometry[i];
+        const lonDelta = ((to.lon - from.lon + 540) % 360) - 180;
+        closestSegment = {
+          lat: from.lat + progress * (to.lat - from.lat),
+          lon: ((from.lon + progress * lonDelta + 540) % 360) - 180
+        };
+      }
       if (distance > roadRadius || distance >= roadDistance) continue;
       roadDistance = distance;
       const surface = tags.surface ?? null;
@@ -57,16 +70,23 @@ export function findMapDetails(origin, elements) {
         type: paved.has(surface) ? "paved" : unpaved.has(surface) ? "unpaved" : "unknown"
       };
     }
+    if (closestSegment && closestDistance <= searchRadius && tags.smoothness === "impassable") {
+      places.damage.push({ ...closestSegment, name: tags["name:bn"] ?? tags.name ?? "",
+        distance: Math.round(closestDistance), obstacle: tags.bridge && tags.bridge !== "no" ? "bridge" : "road" });
+    }
   }
-  const closest = (places) => places.sort((a, b) => a.distance - b.distance).slice(0, 5);
-  return { pharmacy: closest(pharmacy), toilets: closest(toilets), road };
+  return { ...Object.fromEntries(Object.entries(places).map(([key, entries]) => [
+    key, entries.sort((a, b) => a.distance - b.distance).slice(0, 5)
+  ])), road };
 }
 
 async function requestMapData(origin, fallback) {
   const point = origin.lat + "," + origin.lon;
-  const query = '[out:json][timeout:6];nwr["amenity"~"^(pharmacy|toilets)$"]["access"!="private"](around:' +
-    searchRadius + ',' + point + ');out center;way["highway"]["highway"!~"^(construction|proposed|abandoned|razed)$"](around:' +
-    roadRadius + ',' + point + ');out geom;';
+  const nearby = "(around:" + searchRadius + "," + point + ")";
+  const close = "(around:" + roadRadius + "," + point + ")";
+  const query = '[out:json][timeout:6];(nwr["amenity"~"^(pharmacy|toilets|charging_station|atm)$"]["access"!="private"]' + nearby +
+    ';nwr["atm"="yes"]["access"!="private"]' + nearby + ';);out center;(way["highway"]["highway"!~"^(construction|proposed|abandoned|razed)$"]' +
+    close + ';way["highway"]["smoothness"="impassable"]' + nearby + ';);out geom;';
   for (const endpoint of fallback ? endpoints.slice(0, 1) : endpoints) {
     try {
       const response = await fetch(endpoint + "?" + new URLSearchParams({ data: query }), {
@@ -106,27 +126,69 @@ async function mapDetails(origin) {
   return result;
 }
 
-async function recentOutage(origin, db) {
+const reportTypes = new Set(["power", "flood", "network"]);
+const nodeTypes = { pharmacy: "pharmacy", toilet: "toilets", ev: "ev", atm: "atm", road: "damage" };
+
+async function nearbyReports(origin, db, liveOnly) {
   const time = Date.now();
-  const latDelta = 500 / metersPerDegree;
+  const latDelta = searchRadius / metersPerDegree;
   const lonDelta = latDelta / Math.cos(origin.lat * Math.PI / 180);
-  const nearby = await db.all(`SELECT latitude, longitude, radius, created_at AS createdAt
-    FROM reports WHERE category = 'power' AND expires_at > ?
-    AND latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ?
-    ORDER BY created_at DESC LIMIT 40`,
-    time, origin.lat - latDelta, origin.lat + latDelta, origin.lon - lonDelta, origin.lon + lonDelta);
-  const matching = nearby.find((entry) => Math.hypot(...pointOffset(origin, {
-    lat: entry.latitude, lon: entry.longitude
-  })) <= (entry.radius || 100));
-  return matching ? { status: "reported", at: matching.createdAt } : { status: "unknown" };
+  const rows = await db.all(
+    "SELECT category, latitude, longitude, radius, place, note, created_at AS createdAt, expires_at AS expiresAt " +
+    "FROM reports WHERE " + (liveOnly ? "expires_at > ?" : "(expires_at IS NULL OR expires_at > ?)") +
+    " AND latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ? ORDER BY created_at DESC LIMIT 200",
+    time, origin.lat - latDelta, origin.lat + latDelta, origin.lon - lonDelta, origin.lon + lonDelta
+  );
+  const alerts = { power: null, flood: null, network: null };
+  const nodes = { pharmacy: [], toilets: [], ev: [], atm: [], damage: [] };
+  for (const row of rows) {
+    const point = { lat: row.latitude, lon: row.longitude };
+    const distance = Math.hypot(...pointOffset(origin, point));
+    if (row.expiresAt !== null) {
+      if (row.expiresAt > time && reportTypes.has(row.category) &&
+          !alerts[row.category] && distance <= (row.radius || 100)) {
+        alerts[row.category] = { at: row.createdAt, expiresAt: row.expiresAt, note: row.note };
+      }
+    } else if (!liveOnly && Object.hasOwn(nodeTypes, row.category) && distance <= searchRadius) {
+      nodes[nodeTypes[row.category]].push({
+        ...point, name: row.place, distance: Math.round(distance), note: row.note, source: "report"
+      });
+    }
+  }
+  return { alerts, nodes };
 }
 
+async function weatherEstimate(origin) {
+  const key = origin.lat.toFixed(2) + "," + origin.lon.toFixed(2);
+  const prior = weatherCache.get(key);
+  if (prior && prior.expires > Date.now()) return prior.result;
+  if (weatherCache.size >= 64) weatherCache.delete(weatherCache.keys().next().value);
+  const params = new URLSearchParams({
+    latitude: origin.lat.toFixed(2), longitude: origin.lon.toFixed(2),
+    current: "precipitation", timezone: "GMT"
+  });
+  const result = (async () => {
+    try {
+      const response = await fetch("https://api.open-meteo.com/v1/forecast?" + params, { signal: AbortSignal.timeout(3500) });
+      if (!response.ok) return null;
+      const { current } = await response.json();
+      if (!Number.isFinite(current?.precipitation) || !Number.isFinite(current.interval)) return null;
+      const time = Date.parse(current.time + "Z");
+      if (!Number.isFinite(time) || Math.abs(Date.now() - time) > 60 * 60 * 1000) return null;
+      return { mm: current.precipitation, interval: current.interval, time };
+    } catch {
+      return null;
+    }
+  })();
+  weatherCache.set(key, { expires: Date.now() + 180000, result });
+  return result;
+}
 const localPharmacy = {
   name: "Sarker Pharmacy", address: "ভাদুরীপাড়া, মধ্যপাড়া",
   url: "https://socialbangla.com/listing/sarker-pharmacy-ihqtn"
 };
 
-export async function lookupLocation(request, db) {
+export async function lookupLocation(request, db, liveOnly = false) {
   if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
   const params = new URL(request.url).searchParams;
   const lat = Number(params.get("lat"));
@@ -137,11 +199,15 @@ export async function lookupLocation(request, db) {
   }
 
   const origin = { lat: Number(lat.toFixed(5)), lon: Number(lon.toFixed(5)) };
-  const [map, power] = await Promise.all([
-    mapDetails(origin),
-    recentOutage(origin, db).catch(() => ({ status: "unknown" }))
+  const [map, reports, weather] = await Promise.all([
+    liveOnly ? null : mapDetails(origin),
+    nearbyReports(origin, db, liveOnly).catch(() => null),
+    weatherEstimate(origin)
   ]);
+  const live = { alerts: reports?.alerts ?? {}, weather };
+  const headers = { "Cache-Control": "no-store" };
+  if (liveOnly) return Response.json(live, { headers });
   const inMadhyapara = Math.hypot(...pointOffset(origin, { lat: 25.55009, lon: 89.06561 })) <= 1500;
-  const directory = inMadhyapara && !map?.pharmacy.length ? [localPharmacy] : [];
-  return Response.json({ map, power, directory, searchRadius, roadRadius }, { headers: { "Cache-Control": "no-store" } });
+  const directory = inMadhyapara && !map?.pharmacy.length && !reports?.nodes.pharmacy.length ? [localPharmacy] : [];
+  return Response.json({ map, live, nodes: reports?.nodes ?? {}, directory, searchRadius, roadRadius }, { headers });
 }

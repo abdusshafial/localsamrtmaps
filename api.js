@@ -82,7 +82,9 @@ export async function handleReports(request, db) {
 
 export async function serve(request, db, assets) {
   const { pathname } = new URL(request.url);
-  if (pathname === "/api/location") return lookupLocation(request, db);
+  if (pathname === "/api/location" || pathname === "/api/location/live") {
+    return lookupLocation(request, db, pathname.endsWith("/live"));
+  }
   if (pathname === "/api/reports") {
     try {
       return await handleReports(request, db);

@@ -17,3 +17,5 @@ Leaflet ও OpenStreetMap-এর টাইল লোড করতে ইন্�
 `npm run build` Cloudflare Worker-এর এন্ট্রিপয়েন্ট তৈরি করে। Worker-এর `DB` বাইন্ডিংয়ের জন্য `drizzle/0000_reports.sql` মাইগ্রেশন ব্যবহার করুন।
 
 লাইভ Overpass সেবা পাওয়া না গেলে মধ্যপাড়ায় ২ ডিসেম্বর ২০২৬ তারিখের OpenStreetMap কপি ব্যবহার করা হয়। `data/madhyapara-osm.json`-এর রাস্তা ও সুবিধার তথ্য © OpenStreetMap contributors। [উৎস ও ODbL লাইসেন্স](https://www.openstreetmap.org/copyright)
+
+ম্যাপের স্থায়ী সুবিধাগুলো OpenStreetMap ও স্থানীয় রিপোর্ট থেকে আসে। লোডশেডিং, জলাবদ্ধতা ও নেটওয়ার্কের স্থানীয় রিপোর্ট মেয়াদের মধ্যে দেখানো হয়। Open-Meteo থেকে পাওয়া বৃষ্টিপাত আবহাওয়ার মডেলভিত্তিক অনুমান। নির্বাচিত গলিতে পানি জমেছে কি না তা মডেল দিয়ে নিশ্চিত করা যায় না।

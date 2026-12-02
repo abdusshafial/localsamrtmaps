@@ -8,6 +8,10 @@ const paths = {
   bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>',
   toilet: '<path d="M4 3h6v8h11a7 7 0 0 1-5 7v3H9v-4a7 7 0 0 1-4-6H4V3Zm1 8h8"/>',
   medical: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3Z"/>',
+  water: '<path d="M2 8c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 13c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>',
+  wifi: '<path d="M3 8a14 14 0 0 1 18 0M6 12a9.5 9.5 0 0 1 12 0m-9 4a4.5 4.5 0 0 1 6 0"/><circle cx="12" cy="19" r=".8"/>',
+  plug: '<path d="M8 3v5m8-5v5M6 8h12v3a6 6 0 0 1-12 0V8Zm6 9v4"/>',
+  card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
   road: '<path d="m6 4-3 16m15-16 3 16M12 4v3m0 3v4m0 3v3"/>'
 };
 const icon = (name) => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths[name] + '</svg>';
@@ -29,6 +33,8 @@ let resultLayers;
 let selection;
 let activeRequest;
 let toastTimer;
+let liveTimer;
+let liveData;
 
 function notify(message) {
   clearTimeout(toastTimer);
@@ -49,19 +55,27 @@ function makeMarker(point, name, tone, title, layer) {
   return marker;
 }
 
-function showPlaces(id, places, symbol, tone, label, radius) {
+function showPlaces(id, places, symbol, tone, label, radius, mapAvailable) {
   const container = $(id);
   if (!places.length) {
-    container.replaceChildren(element("p", digits.format(radius / 1000) + " কিমির মধ্যে ম্যাপে তালিকাভুক্ত " + label + " পাওয়া যায়নি।"));
+    const message = mapAvailable ? digits.format(radius / 1000) + " কিমির মধ্যে তালিকাভুক্ত " + label + " পাওয়া যায়নি।" : "ম্যাপের তথ্যসূত্রে এখন সংযোগ হচ্ছে না।";
+    container.replaceChildren(element("p", message));
     return;
   }
   const list = element("ul", "");
   for (const place of places) {
-    const title = place.name || label;
+    const title = place.name || (place.obstacle === "bridge" ? "সেতু" : place.obstacle === "road" ? "রাস্তা" : label);
     const entry = element("li", "");
     const button = element("button", title);
     button.type = "button";
-    const detail = distance(place.distance) + (place.access === "customers" ? " · গ্রাহকদের জন্য" : "");
+    const facts = [distance(place.distance)];
+    if (place.access === "customers") facts.push("গ্রাহকদের জন্য");
+    if (place.open24) facts.push("২৪ ঘণ্টা খোলা হিসেবে তালিকাভুক্ত");
+    else if (id === "pharmacy-result") facts.push("২৪ ঘণ্টা খোলা কি না যাচাই হয়নি");
+    if (place.obstacle) facts.push("ম্যাপে চলাচলের অনুপযোগী");
+    if (place.source === "report") facts.push("স্থানীয় রিপোর্ট");
+    if (place.note) facts.push(place.note);
+    const detail = facts.join(" · ");
     entry.append(button, element("small", detail));
     list.append(entry);
     const marker = makeMarker([place.lat, place.lon], symbol, tone, title, resultLayers);
@@ -88,34 +102,91 @@ function showDirectory(entries) {
   }
 }
 
-function showDetails({ map: details, power, directory, searchRadius, roadRadius }) {
-  $("power-result").textContent = power.status === "reported"
-    ? "কাছাকাছি বিদ্যুৎ বিভ্রাটের একটি সক্রিয় রিপোর্ট আছে। রিপোর্টের সময় " + date.format(power.at) + "।"
-    : "বিদ্যুৎ আছে কি না যাচাই করার মতো লাইভ তথ্য নেই।";
-  if (!details) {
-    for (const id of ["pharmacy-result", "toilet-result", "road-result"]) $(id).textContent = "ম্যাপের তথ্যসূত্রে এখন সংযোগ হচ্ছে না।";
-    showDirectory(directory);
-    $("lookup-status").textContent = "ম্যাপের ফল অসম্পূর্ণ";
-    $("retry-lookup").hidden = false;
-    return;
+const spotTypes = {
+  pharmacy: ["pharmacy", "medical", "green", "ফার্মেসি"],
+  toilets: ["toilet", "toilet", "teal", "টয়লেট"],
+  ev: ["ev", "plug", "green", "ইভি চার্জিং পয়েন্ট"],
+  atm: ["atm", "card", "teal", "এটিএম"],
+  damage: ["damage", "road", "rose", "ক্ষতিগ্রস্ত রাস্তা বা সেতু"]
+};
+const alertLabels = {
+  power: ["কাছাকাছি বিদ্যুৎ বিভ্রাটের সক্রিয় রিপোর্ট আছে।", "এখন বিদ্যুৎ আছে কি না যাচাই করার মতো স্থানীয় লাইভ তথ্য নেই।"],
+  flood: ["কাছাকাছি জলাবদ্ধতার সক্রিয় রিপোর্ট আছে।", "নির্বাচিত রাস্তায় পানি জমেছে কি না যাচাই করার মতো স্থানীয় রিপোর্ট নেই।"],
+  network: ["কাছাকাছি নেটওয়ার্ক বিভ্রাটের সক্রিয় রিপোর্ট আছে।", "স্থানীয় ব্রডব্যান্ড বা মোবাইল নেটওয়ার্কের বর্তমান অবস্থা যাচাই হয়নি।"]
+};
+const resultIds = [...Object.values(spotTypes).map(([id]) => id), ...Object.keys(alertLabels), "road"];
+
+function renderLive() {
+  const now = Date.now();
+  for (const [key, [active, unknown]] of Object.entries(alertLabels)) {
+    const report = liveData?.alerts?.[key];
+    $(key + "-result").textContent = report && report.expiresAt > now
+      ? active + (report.note ? " " + report.note : "") + " · স্থানীয় রিপোর্ট, মেয়াদ " + date.format(report.expiresAt)
+      : unknown;
   }
-  showPlaces("pharmacy-result", details.pharmacy, "medical", "green", "ফার্মেসি", searchRadius);
+  const weather = liveData?.weather;
+  $("rain-result").textContent = weather && now - weather.time < 3600000
+    ? "আবহাওয়া মডেল · " + date.format(weather.time) + " পর্যন্ত " + digits.format(weather.interval / 60) +
+      " মিনিটে " + digits.format(weather.mm) + " মিমি বৃষ্টিপাতের অনুমান।"
+    : "বর্তমান বৃষ্টিপাতের অনুমান পাওয়া যায়নি।";
+}
+
+function scheduleLive() {
+  clearTimeout(liveTimer);
+  if (!selection || document.hidden) return;
+  const remaining = Object.values(liveData?.alerts ?? {}).filter(Boolean)
+    .map((report) => report.expiresAt - Date.now()).filter((ms) => ms > 0);
+  liveTimer = setTimeout(refreshLive, Math.min(30000, ...remaining) + 25);
+}
+
+async function refreshLive() {
+  const point = selection;
+  if (!point || document.hidden) return;
+  renderLive();
+  try {
+    const params = new URLSearchParams({ lat: point[0].toFixed(5), lon: point[1].toFixed(5) });
+    const response = await fetch("/api/location/live?" + params, { signal: AbortSignal.timeout(7000) });
+    if (response.ok) {
+      const result = await response.json();
+      if (point === selection) liveData = result;
+    }
+  } catch {
+    // Any expired report is still hidden by the client clock.
+  }
+  if (point !== selection) return;
+  renderLive();
+  scheduleLive();
+}
+
+function showDetails({ map: details, live, nodes, directory, searchRadius, roadRadius }) {
+  liveData = live;
+  renderLive();
+  scheduleLive();
+  for (const [key, [id, symbol, tone, label]] of Object.entries(spotTypes)) {
+    const nearby = [...(details?.[key] ?? []), ...(nodes[key] ?? [])]
+      .sort((a, b) => a.distance - b.distance).slice(0, 5);
+    showPlaces(id + "-result", nearby, symbol, tone, label, searchRadius, Boolean(details));
+  }
   showDirectory(directory);
-  showPlaces("toilet-result", details.toilets, "toilet", "teal", "টয়লেট", searchRadius);
-  const road = details.road;
+  const road = details?.road;
   const roadLabel = road?.type === "paved" ? "পাকা রাস্তা" : road?.type === "unpaved" ? "কাঁচা রাস্তা" : "রাস্তার ধরন ম্যাপে উল্লেখ নেই";
   $("road-result").textContent = road
     ? (road.name ? road.name + " · " : "") + roadLabel + " · " + distance(road.distance) + " দূরে"
-    : distance(roadRadius) + " এর মধ্যে ম্যাপে কোনো পথ বা রাস্তা পাওয়া যায়নি।";
-  $("lookup-status").textContent = "লোকেশনের তথ্য";
-  if (details.source === "snapshot") {
-    $("map-source-date").textContent = " সংরক্ষিত ম্যাপের তারিখ " + new Intl.DateTimeFormat("bn-BD", { dateStyle: "long", timeZone: "UTC" }).format(new Date(details.snapshotDate)) + "।";
+    : details ? distance(roadRadius) + " এর মধ্যে ম্যাপে কোনো পথ বা রাস্তা পাওয়া যায়নি।" : "রাস্তার তথ্যসূত্রে এখন সংযোগ হচ্ছে না।";
+  $("lookup-status").textContent = details ? "লোকেশনের তথ্য" : "ম্যাপের ফল অসম্পূর্ণ";
+  $("retry-lookup").hidden = Boolean(details);
+  if (details?.source === "snapshot") {
+    $("map-source-date").textContent = " · সংরক্ষিত ম্যাপ " +
+      new Intl.DateTimeFormat("bn-BD", { dateStyle: "long", timeZone: "UTC" }).format(new Date(details.snapshotDate));
   }
 }
 
 async function inspect(latitude, longitude) {
   const lon = ((longitude + 180) % 360 + 360) % 360 - 180;
   selection = [latitude, lon];
+  clearTimeout(liveTimer);
+  liveData = undefined;
+  $("rain-result").textContent = "";
   activeRequest?.abort();
   const controller = new AbortController();
   activeRequest = controller;
@@ -128,7 +199,7 @@ async function inspect(latitude, longitude) {
   $("results").hidden = false;
   $("welcome").hidden = true;
   $("retry-lookup").hidden = true;
-  for (const id of ["pharmacy-result", "toilet-result", "road-result", "power-result"]) $(id).textContent = "তথ্য খোঁজা হচ্ছে…";
+  for (const id of resultIds) $(id + "-result").textContent = "তথ্য খোঁজা হচ্ছে…";
   try {
     const params = new URLSearchParams({ lat: latitude.toFixed(5), lon: lon.toFixed(5) });
     const response = await fetch("/api/location?" + params, {
@@ -139,9 +210,10 @@ async function inspect(latitude, longitude) {
     if (!controller.signal.aborted) showDetails(result);
   } catch {
     if (controller.signal.aborted) return;
-    for (const id of ["pharmacy-result", "toilet-result", "road-result", "power-result"]) $(id).textContent = "তথ্য পাওয়া যায়নি।";
+    for (const id of resultIds) $(id + "-result").textContent = "তথ্য পাওয়া যায়নি।";
     $("lookup-status").textContent = "লোকেশনের তথ্য আনা যায়নি";
     $("retry-lookup").hidden = false;
+    scheduleLive();
   }
 }
 
@@ -184,4 +256,8 @@ function setupMap() {
   });
 }
 
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(liveTimer);
+  if (!document.hidden && liveData) void refreshLive();
+});
 setupMap();
