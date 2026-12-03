@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
@@ -86,4 +87,20 @@ test("returns a live report that crosses the antimeridian", async (t) => {
     async all() { throw new Error("Database unavailable"); }
   });
   assert.equal((await unavailable.json()).reportsAvailable, false);
+});
+
+test("serves the health endpoint and browser modules from the generated Worker", async () => {
+  const project = new URL("../", import.meta.url);
+  execFileSync(process.execPath, ["build.mjs"], { cwd: project });
+  const { default: worker } = await import("../dist/server/index.js");
+  const get = async (path, method = "GET") => worker.fetch(new Request(origin + path, { method }), {});
+  assert.deepEqual(await (await get("/api/health")).json(), { status: "ok" });
+  const page = await get("/");
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /id="report-form"/);
+  const app = await get("/app.js");
+  assert.match(await app.text(), /from "\.\/categories\.js"/);
+  const categories = await get("/categories.js", "HEAD");
+  assert.equal(categories.headers.get("Content-Type"), "text/javascript; charset=utf-8");
+  assert.equal(await categories.text(), "");
 });
