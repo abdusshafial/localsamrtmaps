@@ -217,7 +217,7 @@ export async function lookupLocation(request, db, liveOnly = false) {
   const lon = Number(params.get("lon"));
   if (!params.get("lat")?.trim() || !params.get("lon")?.trim() || !Number.isFinite(lat) ||
       !Number.isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) {
-    return Response.json({ error: "ম্যাপে সঠিক লোকেশন বেছে নিন।" }, { status: 400 });
+    return Response.json({ error: "ম্যাপে সঠিক লোকেশন বেছে নিন।" }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
 
   const roundedLongitude = Number(lon.toFixed(5));
