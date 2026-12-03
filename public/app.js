@@ -225,7 +225,9 @@ async function inspect(latitude, longitude) {
   resultLayers.clearLayers();
   map.closePopup();
   makeMarker(selection, "pin", "blue", "নির্বাচিত জায়গা", resultLayers);
-  $("coordinates").textContent = digits.format(latitude) + ", " + digits.format(lon);
+  const coordinates = digits.format(latitude) + ", " + digits.format(lon);
+  $("coordinates").textContent = coordinates;
+  $("report-point").textContent = coordinates;
   $("location-share").hidden = false;
   $("share-fallback").hidden = true;
   $("lookup-status").textContent = "তথ্য খোঁজা হচ্ছে…";
