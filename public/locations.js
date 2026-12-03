@@ -1,7 +1,7 @@
 const bengaliDigits = "০১২৩৪৫৬৭৮৯";
 
 function coordinateNumber(text) {
-  return Number(text.replace(/[০-৯]/g, (digit) => bengaliDigits.indexOf(digit)));
+  return Number(text.replace(/[০-৯]/g, (digit) => bengaliDigits.indexOf(digit)).replaceAll("−", "-"));
 }
 
 export function parsePoint(latitude, longitude) {
