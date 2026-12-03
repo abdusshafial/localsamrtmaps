@@ -184,6 +184,7 @@ a { color: inherit; }
 #saved-list li > button:first-child { display: grid; justify-content: start; text-align: start; gap: 3px; }
 #saved-list small { color: var(--muted); }
 #save-point-form, .saved-edit form { display: grid; gap: 6px; padding: 0; }
+.saved-link { grid-column: 1 / -1; justify-self: start; color: var(--green-dark); font-size: .875rem; }
 .saved-edit { grid-column: 1 / -1; }
 .saved-edit summary { padding: 4px 0; font-size: .875rem; }
 #saved-status { margin-top: 8px; }

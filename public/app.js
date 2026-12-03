@@ -358,12 +358,17 @@ function setupReportForm() {
   });
 }
 
-async function shareLocation() {
-  if (!selection) return;
-  const point = selection;
+function locationLink(point) {
   const url = new URL(location.href);
   url.search = new URLSearchParams({ lat: point[0].toFixed(5), lon: point[1].toFixed(5) });
   url.hash = "";
+  return url;
+}
+
+async function shareLocation() {
+  if (!selection) return;
+  const point = selection;
+  const url = locationLink(point);
   try {
     await navigator.clipboard.writeText(url.href);
     if (point === selection) notify("লোকেশনের লিংক কপি হয়েছে।");
@@ -439,8 +444,11 @@ function setupSavedPoints() {
         const updated = points.map((saved) => saved === entry ? { ...saved, name: input.value.trim() } : saved);
         if (persist(updated, "নাম সংরক্ষণ হয়েছে।")) list.children[index]?.querySelector("summary").focus();
       });
+      const link = element("a", "লোকেশনের লিংক");
+      link.className = "saved-link";
+      link.href = locationLink(point).href;
       edit.append(summary, form);
-      item.append(open, remove, edit);
+      item.append(open, remove, link, edit);
       list.append(item);
     }
   }
