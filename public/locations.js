@@ -5,6 +5,20 @@ function coordinateNumber(text) {
   return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(decimal) ? Number(decimal) : NaN;
 }
 
+export const savedPointKey = "localpulse.savedPoints";
+
+export function readSavedPoints(storage) {
+  try {
+    const values = JSON.parse(storage.getItem(savedPointKey) ?? "[]");
+    return Array.isArray(values) ? values.filter((point) =>
+      Array.isArray(point) && point.length === 2 && point.every(Number.isFinite) &&
+      Math.abs(point[0]) <= 85 && Math.abs(point[1]) <= 180
+    ) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function parsePoint(latitude, longitude) {
   if (!latitude?.trim() || !longitude?.trim()) return null;
   const lat = coordinateNumber(latitude);

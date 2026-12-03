@@ -1,5 +1,5 @@
 import { categories, durations, radii } from "./categories.js";
-import { parsePoint } from "./locations.js";
+import { parsePoint, readSavedPoints, savedPointKey } from "./locations.js";
 
 const paths = {
   brand: '<path d="M19 10C19 15 12 21 12 21S5 15 5 10a7 7 0 1 1 14 0Z"/><path d="M8.5 10.5h2l1.2-2.5 1.1 4 1.1-1.5h1.6"/>',
@@ -218,6 +218,7 @@ async function inspect(latitude, longitude) {
   const lon = ((longitude + 180) % 360 + 360) % 360 - 180;
   const changed = !selection || selection[0] !== latitude || selection[1] !== lon;
   selection = [latitude, lon];
+  $("save-point").disabled = false;
   if (changed) {
     $("report-panel").open = false;
     $("report-status").textContent = "";
@@ -366,6 +367,45 @@ async function shareLocation() {
   }
 }
 
+function setupSavedPoints() {
+  let storage;
+  try { storage = globalThis.localStorage; } catch { /* Storage may be blocked. */ }
+  let points = readSavedPoints(storage);
+  const list = $("saved-list");
+  const status = $("saved-status");
+  function render() {
+    list.replaceChildren();
+    for (const point of points) {
+      const item = element("li", "");
+      const open = element("button", point.map((coordinate) => digits.format(coordinate)).join(", "));
+      open.type = "button";
+      open.className = "button button-secondary";
+      open.addEventListener("click", () => {
+        map.setView(point, homeZoom);
+        void inspect(...point);
+      });
+      item.append(open);
+      list.append(item);
+    }
+  }
+
+  $("save-point").addEventListener("click", () => {
+    if (!selection) return;
+    const point = selection.map((value) => Number(value.toFixed(5)));
+    const updated = [point, ...points.filter((entry) => entry[0] !== point[0] || entry[1] !== point[1])];
+    try {
+      storage.setItem(savedPointKey, JSON.stringify(updated));
+      points = updated;
+      status.textContent = "জায়গাটি সংরক্ষণ হয়েছে।";
+      render();
+    } catch {
+      status.textContent = "এই ব্রাউজারে জায়গা সংরক্ষণ করা যায়নি।";
+    }
+  });
+  render();
+  $("saved-panel").hidden = false;
+}
+
 function linkedPoint() {
   const params = new URLSearchParams(location.search);
   return parsePoint(params.get("lat"), params.get("lon"));
@@ -415,6 +455,7 @@ function setupMap() {
     );
   });
   setupReportForm();
+  setupSavedPoints();
   $("coordinates-panel").hidden = false;
   $("coordinates-form").addEventListener("input", () => {
     $("coordinates-status").textContent = "";
