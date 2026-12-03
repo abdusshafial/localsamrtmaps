@@ -43,6 +43,10 @@ export async function handleReports(request, db) {
     return error("JSON ফরম্যাটে রিপোর্ট পাঠান।", 415);
   }
 
+  const bodyLimit = 8192;
+  const oversized = () => error("রিপোর্টটি অনুমোদিত আকারের চেয়ে বড়।", 413);
+  if (Number(request.headers.get("content-length")) > bodyLimit) return oversized();
+
   let body;
   try {
     const chunks = request.body?.getReader();
@@ -54,9 +58,9 @@ export async function handleReports(request, db) {
       const { value, done } = await chunks.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 8192) {
+      if (size > bodyLimit) {
         void chunks.cancel().catch(() => {});
-        return error("রিপোর্টটি অনুমোদিত আকারের চেয়ে বড়।", 413);
+        return oversized();
       }
       raw += decoder.decode(value, { stream: true });
     }
