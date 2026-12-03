@@ -208,7 +208,7 @@ export async function lookupLocation(request, db, liveOnly = false) {
     nearbyReports(origin, db, liveOnly).catch(() => null),
     weatherEstimate(origin)
   ]);
-  const live = { alerts: reports?.alerts ?? {}, weather };
+  const live = { alerts: reports?.alerts ?? {}, weather, reportsAvailable: reports !== null };
   const headers = { "Cache-Control": "no-store" };
   if (liveOnly) return Response.json(live, { headers });
   const inMadhyapara = Math.hypot(...pointOffset(origin, { lat: 25.55009, lon: 89.06561 })) <= 1500;

@@ -139,7 +139,7 @@ function renderLive() {
     const report = liveData?.alerts?.[key];
     $(key + "-result").textContent = report && report.expiresAt > now
       ? active + (report.note ? " " + report.note : "") + " · স্থানীয় রিপোর্ট, মেয়াদ " + date.format(report.expiresAt)
-      : unknown;
+      : liveData?.reportsAvailable === false ? "স্থানীয় রিপোর্ট সেবায় এখন সংযোগ হচ্ছে না।" : unknown;
   }
   const weather = liveData?.weather;
   $("rain-result").textContent = weather && now - weather.time < 3600000
