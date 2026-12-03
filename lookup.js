@@ -9,6 +9,8 @@ const endpoints = [
   "https://overpass.private.coffee/api/interpreter",
   "https://overpass-api.de/api/interpreter"
 ];
+const retiredRoads = new Set(["construction", "proposed", "abandoned", "razed"]);
+const restrictedAccess = new Set(["private", "no"]);
 const paved = new Set(["paved", "asphalt", "concrete", "concrete:lanes", "concrete:plates", "paving_stones", "sett", "cobblestone", "unhewn_cobblestone", "chipseal", "bricks"]);
 const unpaved = new Set(["unpaved", "compacted", "fine_gravel", "gravel", "pebblestone", "ground", "dirt", "earth", "mud", "sand", "grass", "clay", "laterite"]);
 
@@ -34,7 +36,7 @@ export function findMapDetails(origin, elements) {
     if (!item || typeof item !== "object") continue;
     const tags = item.tags ?? {};
     const key = tags.amenity === "charging_station" ? "ev" : tags.atm === "yes" ? "atm" : tags.amenity;
-    if (key && Object.hasOwn(places, key) && tags.access !== "private") {
+    if (key && Object.hasOwn(places, key) && !restrictedAccess.has(tags.access)) {
       const point = item.center ?? item;
       if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon)) continue;
       const distance = Math.hypot(...pointOffset(origin, point));
@@ -45,7 +47,7 @@ export function findMapDetails(origin, elements) {
         open24: typeof tags.opening_hours === "string" && tags.opening_hours.trim() === "24/7"
       });
     }
-    if (!tags.highway || !Array.isArray(item.geometry)) continue;
+    if (!tags.highway || retiredRoads.has(tags.highway) || !Array.isArray(item.geometry)) continue;
     const positions = item.geometry.map((point) =>
       Number.isFinite(point?.lat) && Number.isFinite(point?.lon) ? pointOffset(origin, point) : null
     );
