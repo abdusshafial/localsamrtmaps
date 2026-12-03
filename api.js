@@ -52,7 +52,7 @@ export async function handleReports(request, db) {
     const chunks = request.body?.getReader();
     let size = 0;
     let raw = "";
-    const decoder = new TextDecoder();
+    const decoder = new TextDecoder("utf-8", { fatal: true });
     if (!chunks) return error("রিপোর্টের তথ্য পাওয়া যায়নি।", 400);
     for (;;) {
       const { value, done } = await chunks.read();
