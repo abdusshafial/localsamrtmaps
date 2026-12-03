@@ -19,3 +19,15 @@ test("recovers from missing or malformed browser storage", () => {
   assert.deepEqual(readSavedPoints({ getItem() { return "{invalid"; } }), []);
   assert.deepEqual(readSavedPoints({ getItem() { return "{}"; } }), []);
 });
+
+test("loads only valid coordinates and respects the saved-place limit", () => {
+  const entries = [null, [90, 0], [0, "1"], ...Array.from({ length: 25 }, (_, i) => [i, -i])];
+  const storage = { getItem(key) {
+    assert.equal(key, savedPointKey);
+    return JSON.stringify(entries);
+  } };
+  const points = readSavedPoints(storage);
+  assert.equal(points.length, 20);
+  assert.deepEqual(points[0], [0, 0]);
+  assert.deepEqual(points.at(-1), [19, -19]);
+});
