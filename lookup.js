@@ -189,8 +189,11 @@ async function weatherEstimate(origin) {
       return null;
     }
   })();
-  weatherCache.set(key, { expires: Date.now() + 180000, result });
-  return result;
+  const entry = { expires: Date.now() + 180000, result };
+  weatherCache.set(key, entry);
+  const estimate = await result;
+  if (!estimate && weatherCache.get(key) === entry) entry.expires = Date.now() + 15000;
+  return estimate;
 }
 const localPharmacy = {
   name: "Sarker Pharmacy", address: "ভাদুরীপাড়া, মধ্যপাড়া",
