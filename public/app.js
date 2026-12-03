@@ -1,4 +1,5 @@
 import { categories, durations, radii } from "./categories.js";
+import { parsePoint } from "./locations.js";
 
 const paths = {
   brand: '<path d="M19 10C19 15 12 21 12 21S5 15 5 10a7 7 0 1 1 14 0Z"/><path d="M8.5 10.5h2l1.2-2.5 1.1 4 1.1-1.5h1.6"/>',
@@ -364,13 +365,7 @@ async function shareLocation() {
 
 function linkedPoint() {
   const params = new URLSearchParams(location.search);
-  const latitude = params.get("lat");
-  const longitude = params.get("lon");
-  if (!latitude?.trim() || !longitude?.trim()) return null;
-  const lat = Number(latitude);
-  const lon = Number(longitude);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) return null;
-  return [lat, lon];
+  return parsePoint(params.get("lat"), params.get("lon"));
 }
 
 function setupMap() {
