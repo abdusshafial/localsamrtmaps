@@ -264,6 +264,7 @@ function setupReportForm() {
   const form = $("report-form");
   const categoryField = $("report-category");
   const status = $("report-status");
+  let lastSubmission;
   for (const [value, category] of Object.entries(categories)) {
     addReportOption(categoryField, value, category.label);
   }
@@ -289,31 +290,43 @@ function setupReportForm() {
     const category = categoryField.value;
     const live = categories[category].type === "live";
     const report = {
-      id: crypto.randomUUID(), category,
+      category,
       latitude: Number(latitude.toFixed(5)), longitude: Number(longitude.toFixed(5)),
       radius: live ? Number(fields.get("radius")) : 0,
       place: fields.get("place").trim(), note: fields.get("note").trim(),
       duration: live ? Number(fields.get("duration")) : null
     };
+    const payload = JSON.stringify(report);
+    if (lastSubmission?.payload !== payload) {
+      lastSubmission = { payload, id: crypto.randomUUID() };
+    }
+    const selectedHere = () => selection?.[0] === latitude && selection[1] === longitude;
     $("report-fields").disabled = true;
     status.textContent = "রিপোর্ট পাঠানো হচ্ছে…";
+    let message = "রিপোর্ট পাঠানো যায়নি। আবার চেষ্টা করুন।";
     try {
       const response = await fetch("/api/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(report),
+        body: JSON.stringify({ ...report, id: lastSubmission.id }),
         signal: AbortSignal.timeout(10000)
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
+      if (!response.ok) {
+        if (typeof result.error === "string") message = result.error;
+        if (response.status === 409) lastSubmission = undefined;
+        throw new Error("Report rejected");
+      }
+      lastSubmission = undefined;
       form.reset();
       $("report-duration").value = "6";
       syncReportFields();
       status.textContent = "";
       notify("রিপোর্ট প্রকাশ হয়েছে।");
-      if (selection?.[0] === latitude && selection[1] === longitude) void inspect(latitude, longitude);
-    } catch (failure) {
-      status.textContent = failure.message || "রিপোর্ট পাঠানো যায়নি। আবার চেষ্টা করুন।";
+      if (selectedHere()) void inspect(latitude, longitude);
+    } catch {
+      if (selectedHere()) status.textContent = message;
+      else notify(message);
     } finally {
       $("report-fields").disabled = false;
     }
