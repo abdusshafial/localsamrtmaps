@@ -419,6 +419,11 @@ function setupSavedPoints() {
       .slice(0, savedPointLimit);
     persist(updated, "জায়গাটি সংরক্ষণ হয়েছে।");
   });
+  addEventListener("storage", (event) => {
+    if (event.storageArea !== storage || (event.key !== savedPointKey && event.key !== null)) return;
+    points = readSavedPoints(storage);
+    render();
+  });
   render();
   $("saved-panel").hidden = false;
 }
