@@ -24,6 +24,6 @@ Leaflet ও OpenStreetMap-এর টাইল লোড করতে ইন্�
 
 `npm test` রিপোর্ট API, ম্যাপের হিসাব ও তৈরি হওয়া Worker যাচাই করে। `npm run build` দিয়ে `dist/server/index.js`-এ Cloudflare Worker তৈরি হয়। Worker-এর `DB` বাইন্ডিংয়ের জন্য `drizzle/0000_reports.sql` মাইগ্রেশন ব্যবহার করুন। `GET /api/health` দিয়ে সার্ভার সাড়া দিচ্ছে কি না দেখা যায়।
 
-লাইভ Overpass সেবা পাওয়া না গেলে মধ্যপাড়ায় ২ ডিসেম্বর ২০২৬ তারিখের OpenStreetMap কপি ব্যবহার করা হয়। `data/madhyapara-osm.json`-এর রাস্তা ও সুবিধার তথ্য © OpenStreetMap contributors। [উৎস ও ODbL লাইসেন্স](https://www.openstreetmap.org/copyright)
+লাইভ Overpass সেবা পাওয়া না গেলে মধ্যপাড়ায় ২ ডিসেম্বর ২০২৬ তারিখের OpenStreetMap কপি ব্যবহার করা হয়। একটি Overpass মিরর অসম্পূর্ণ ফল দিলে অন্য মিরর থেকে সম্পূর্ণ ফল নেওয়ার চেষ্টা করা হয়। শুধু আংশিক তথ্য পাওয়া গেলে ম্যাপে তা দেখিয়ে আবার খোঁজার সুযোগ দেওয়া হয়। `data/madhyapara-osm.json`-এর রাস্তা ও সুবিধার তথ্য © OpenStreetMap contributors। [উৎস ও ODbL লাইসেন্স](https://www.openstreetmap.org/copyright)
 
 ম্যাপের স্থায়ী সুবিধাগুলো OpenStreetMap ও স্থানীয় রিপোর্ট থেকে আসে। লোডশেডিং, জলাবদ্ধতা ও নেটওয়ার্কের স্থানীয় রিপোর্ট মেয়াদের মধ্যে দেখানো হয়। Open-Meteo থেকে পাওয়া বৃষ্টিপাত আবহাওয়ার মডেলভিত্তিক অনুমান। নির্বাচিত গলিতে পানি জমেছে কি না তা মডেল দিয়ে নিশ্চিত করা যায় না।
