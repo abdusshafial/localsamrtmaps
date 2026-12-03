@@ -495,6 +495,11 @@ function setupMap() {
         control.disabled = false;
         map.setView([coords.latitude, coords.longitude], 16);
         void inspect(coords.latitude, coords.longitude);
+        if (selection?.[0] === coords.latitude && Number.isFinite(coords.accuracy) && coords.accuracy > 0) {
+          L.circle(mapPoint(...selection), {
+            radius: coords.accuracy, color: "#176445", weight: 1, fillOpacity: 0.12, interactive: false
+          }).addTo(resultLayers).bringToBack();
+        }
       },
       () => {
         control.disabled = false;
