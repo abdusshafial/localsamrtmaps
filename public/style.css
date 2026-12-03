@@ -194,7 +194,7 @@ a { color: inherit; }
 #coordinates { color:var(--muted); font-size:.82rem; }
 .lookup-results { display:grid; gap:9px; padding:2px 2px 8px; }
 .detail-card { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; border:1px solid var(--border); border-radius:13px; padding:11px; }
-.detail-card h3 { margin:0 0 3px; font-size:.95rem; }
+.detail-card h4 { margin:0 0 3px; font-size:.95rem; }
 .detail-card p, .lookup-source { margin:0; }
 .detail-card > div > div, .lookup-source { color:var(--muted); font-size:.9rem; overflow-wrap:anywhere; }
 .lookup-source { padding:3px; }
