@@ -194,9 +194,10 @@ function showDetails({ map: details, live, nodes, directory, searchRadius, roadR
   $("road-result").textContent = road
     ? (road.name ? road.name + " · " : "") + roadLabel + " · " + distance(road.distance) + " দূরে"
     : details ? distance(roadRadius) + " এর মধ্যে ম্যাপে কোনো পথ বা রাস্তা পাওয়া যায়নি।" : "রাস্তার তথ্যসূত্রে এখন সংযোগ হচ্ছে না।";
-  $("lookup-status").textContent = details ? "লোকেশনের তথ্য" : "ম্যাপের ফল অসম্পূর্ণ";
-  $("retry-lookup").hidden = Boolean(details);
-  if (details?.source === "snapshot") {
+  const snapshot = details?.source === "snapshot";
+  $("lookup-status").textContent = snapshot ? "সংরক্ষিত ম্যাপের তথ্য" : details ? "লোকেশনের তথ্য" : "ম্যাপের ফল অসম্পূর্ণ";
+  $("retry-lookup").hidden = Boolean(details) && !snapshot;
+  if (snapshot) {
     $("map-source-date").textContent = " · সংরক্ষিত ম্যাপ " +
       new Intl.DateTimeFormat("bn-BD", { dateStyle: "long", timeZone: "UTC" }).format(new Date(details.snapshotDate));
   }
@@ -326,7 +327,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     liveRequest?.abort();
     liveRequest = undefined;
-  } else if (liveData || $("retry-lookup").hidden === false) {
+  } else if (liveData || !$("retry-lookup").hidden) {
     void refreshLive();
   }
 });
