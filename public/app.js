@@ -487,7 +487,14 @@ function setupSavedPoints() {
         return;
       }
       const imported = parseSavedBackup(await file.text());
-      persist(mergeSavedPoints(points, imported), "ব্যাকআপ থেকে জায়গাগুলো যোগ হয়েছে।");
+      const current = readSavedPoints(storage);
+      const updated = mergeSavedPoints(current, imported);
+      const previousIDs = new Set(current.map(({ point }) => savedPointID(point)));
+      const added = updated.filter(({ point }) => !previousIDs.has(savedPointID(point))).length;
+      const message = added
+        ? digits.format(added) + "টি জায়গা যোগ হয়েছে।"
+        : "নতুন জায়গা যোগ হয়নি। তালিকার সর্বোচ্চ ধারণক্ষমতা ২০টি।";
+      persist(updated, message);
     } catch {
       status.textContent = "ব্যাকআপ ফাইলটি পড়া যায়নি।";
     } finally {
