@@ -169,6 +169,12 @@ async function refreshLive() {
 
 function showDetails({ map: details, live, nodes, directory, searchRadius, roadRadius }) {
   liveData = live;
+  if (Number.isFinite(searchRadius) && searchRadius > 0) {
+    L.circle(selection, {
+      radius: searchRadius, color: "#236a92", weight: 1, dashArray: "5 6",
+      fill: false, interactive: false
+    }).addTo(resultLayers).bringToBack();
+  }
   renderLive();
   scheduleLive();
   for (const [key, [id, symbol, tone, label]] of Object.entries(spotTypes)) {
