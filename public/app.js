@@ -140,7 +140,8 @@ function renderLive() {
   for (const [key, [active, unknown]] of Object.entries(alertLabels)) {
     const report = liveData?.alerts?.[key];
     $(key + "-result").textContent = report && report.expiresAt > now
-      ? active + (report.note ? " " + report.note : "") + " · স্থানীয় রিপোর্ট, মেয়াদ " + date.format(report.expiresAt)
+      ? active + (report.note ? " " + report.note : "") + " · প্রকাশ " + date.format(report.at) +
+        " · মেয়াদ " + date.format(report.expiresAt)
       : liveData?.reportsAvailable === false ? "স্থানীয় রিপোর্ট সেবায় এখন সংযোগ হচ্ছে না।" : unknown;
   }
   const weather = liveData?.weather;
