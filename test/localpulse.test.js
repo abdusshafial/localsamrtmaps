@@ -97,6 +97,25 @@ test("deduplicates repeated map records without merging node and way IDs", () =>
   assert.equal(findMapDetails(point, [node, node, way]).pharmacy.length, 2);
 });
 
+test("prefers the complete mirror and preserves partial results if both mirrors fail", async (t) => {
+  const mock = t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.includes("open-meteo")) return new Response(null, { status: 503 });
+    const { data } = Object.fromEntries(new URL(url).searchParams);
+    const firstMirror = url.includes("private.coffee");
+    const elements = [{ lat: 23.1, lon: 90, tags: { amenity: "pharmacy" } }];
+    if (firstMirror) return Response.json({ elements, remark: "Partial results" });
+    return data.includes("23.1,90") ? Response.json({ elements }) : new Response(null, { status: 503 });
+  });
+  const db = connect(t);
+  const get = async (latitude) => {
+    const res = await serve(new Request(origin + "/api/location?lat=" + latitude + "&lon=90"), db);
+    return (await res.json()).map;
+  };
+  assert.equal((await get(23.1)).source, "live");
+  assert.equal((await get(23.1001)).source, "partial");
+  assert.equal(mock.mock.calls.filter(({ arguments: args }) => args[0].includes("overpass-api.de")).length, 2);
+});
+
 test("serves the health endpoint and browser modules from the generated Worker", async () => {
   const project = new URL("../", import.meta.url);
   execFileSync(process.execPath, ["build.mjs"], { cwd: project });
