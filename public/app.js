@@ -198,8 +198,10 @@ function showDetails({ map: details, live, nodes, directory, searchRadius, roadR
   showDirectory(directory);
   const road = details?.road;
   const roadLabel = road?.type === "paved" ? "পাকা রাস্তা" : road?.type === "unpaved" ? "কাঁচা রাস্তা" : "রাস্তার ধরন ম্যাপে উল্লেখ নেই";
+  const surfaceNames = { asphalt: "অ্যাসফল্ট", concrete: "কংক্রিট", gravel: "খোয়া", dirt: "মাটি", sand: "বালু" };
+  const surface = Object.hasOwn(surfaceNames, road?.surface) ? surfaceNames[road.surface] : null;
   $("road-result").textContent = road
-    ? (road.name ? road.name + " · " : "") + roadLabel + " · " + distance(road.distance) + " দূরে"
+    ? [road.name, roadLabel, surface, distance(road.distance) + " দূরে"].filter(Boolean).join(" · ")
     : details ? distance(roadRadius) + " এর মধ্যে ম্যাপে কোনো পথ বা রাস্তা পাওয়া যায়নি।" : "রাস্তার তথ্যসূত্রে এখন সংযোগ হচ্ছে না।";
   const snapshot = details?.source === "snapshot";
   $("lookup-status").textContent = snapshot ? "সংরক্ষিত ম্যাপের তথ্য" : details ? "লোকেশনের তথ্য" : "ম্যাপের ফল অসম্পূর্ণ";
