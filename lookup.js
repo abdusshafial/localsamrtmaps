@@ -31,6 +31,7 @@ export function findMapDetails(origin, elements) {
   let road = null;
   let roadDistance = Infinity;
   for (const item of elements) {
+    if (!item || typeof item !== "object") continue;
     const tags = item.tags ?? {};
     const key = tags.amenity === "charging_station" ? "ev" : tags.atm === "yes" ? "atm" : tags.amenity;
     if (key && Object.hasOwn(places, key) && tags.access !== "private") {
@@ -41,11 +42,13 @@ export function findMapDetails(origin, elements) {
       places[key].push({
         lat: point.lat, lon: point.lon, distance: Math.round(distance),
         name: tags["name:bn"] ?? tags.name ?? "", access: tags.access ?? null,
-        open24: tags.opening_hours?.trim() === "24/7"
+        open24: typeof tags.opening_hours === "string" && tags.opening_hours.trim() === "24/7"
       });
     }
     if (!tags.highway || !Array.isArray(item.geometry)) continue;
-    const positions = item.geometry.map((point) => point ? pointOffset(origin, point) : null);
+    const positions = item.geometry.map((point) =>
+      Number.isFinite(point?.lat) && Number.isFinite(point?.lon) ? pointOffset(origin, point) : null
+    );
     let closestSegment = null;
     let closestDistance = Infinity;
     for (let i = 1; i < positions.length; i++) {
