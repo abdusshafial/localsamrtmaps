@@ -92,6 +92,7 @@ a { color: inherit; }
 .empty { padding: 18px 13px; color: var(--muted); border: 1px dashed #c5d5c8; border-radius: 12px; font-size: .91rem; line-height: 1.6; }
 .map-panel {
   min-width: 0; min-height: 0; position: relative; overflow: hidden; isolation: isolate;
+  scroll-margin-block-start: 12px;
   border-radius: 20px; border: 1px solid #cfded3; box-shadow: var(--shadow); background: #e6ede5;
 }
 #map { position: absolute; inset: 0; z-index: 0; font: inherit; background-color: #e8efe8; }

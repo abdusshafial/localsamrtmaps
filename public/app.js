@@ -84,7 +84,9 @@ function showPlaces(id, places, symbol, tone, label, radius, mapAvailable) {
     button.addEventListener("click", () => {
       map.panTo(marker.getLatLng());
       marker.openPopup();
-      if (innerWidth <= 760) $("map-panel").scrollIntoView({ block: "nearest" });
+      if (matchMedia("(max-width: 760px)").matches) {
+        $("map-panel").scrollIntoView({ block: "start" });
+      }
     });
   }
   container.replaceChildren(list);
