@@ -6,9 +6,14 @@ import { fileURLToPath } from "node:url";
 import { serve } from "./api.js";
 import { publicFiles } from "./assets.mjs";
 
+const host = process.env.LOCALPULSE_HOST ?? "127.0.0.1";
+const port = Number(process.env.PORT ?? 3000);
+if (!Number.isInteger(port) || port < 0 || port > 65535) throw new RangeError("PORT must be an integer from 0 to 65535");
+
 const dataDirectory = new URL("./.data/", import.meta.url);
-await mkdir(dataDirectory, { recursive: true });
-const sqlite = new DatabaseSync(process.env.LOCALPULSE_DB ?? fileURLToPath(new URL("reports.sqlite", dataDirectory)));
+const dbPath = process.env.LOCALPULSE_DB ?? fileURLToPath(new URL("reports.sqlite", dataDirectory));
+if (!process.env.LOCALPULSE_DB) await mkdir(dataDirectory, { recursive: true });
+const sqlite = new DatabaseSync(dbPath);
 sqlite.exec("PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;");
 const migration = await readFile(new URL("./drizzle/0000_reports.sql", import.meta.url), "utf8");
 sqlite.exec("BEGIN IMMEDIATE");
@@ -54,7 +59,7 @@ const server = createServer(async (incoming, outgoing) => {
   }
 });
 
-const host = process.env.LOCALPULSE_HOST ?? "127.0.0.1";
-server.listen(Number(process.env.PORT ?? 3000), host, () => {
-  console.log(`LocalPulse · http://${host}:${server.address().port}`);
+server.listen(port, host, () => {
+  const address = host.includes(":") ? `[${host}]` : host;
+  console.log(`LocalPulse · http://${address}:${server.address().port}`);
 });
