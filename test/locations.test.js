@@ -44,3 +44,20 @@ test("identifies the same saved place at either date-line longitude", () => {
   assert.equal(savedPointID([24.123456, 180]), savedPointID([24.12346, -180]));
   assert.notEqual(savedPointID([24.1235, 180]), savedPointID([24.1234, 180]));
 });
+
+test("rejects malformed backup files without accepting a subset of their values", () => {
+  assert.throws(() => parseSavedBackup("{}"), TypeError);
+  assert.throws(() => parseSavedBackup('[[25,89], [91,0]]'), TypeError);
+  assert.throws(() => parseSavedBackup("invalid"));
+  assert.deepEqual(parseSavedBackup('[[25,89]]'), [{ point: [25, 89], name: "" }]);
+});
+
+test("retains existing names and capacity when merging a backup", () => {
+  const current = [{ point: [25, 180], name: "Existing" }];
+  const incoming = [{ point: [25, -180], name: "Duplicate" },
+    ...Array.from({ length: 20 }, (_, i) => ({ point: [i, 0], name: String(i) }))];
+  const merged = mergeSavedPoints(current, incoming);
+  assert.equal(merged.length, 20);
+  assert.deepEqual(merged[0], current[0]);
+  assert.deepEqual(merged.at(-1).point, [18, 0]);
+});
