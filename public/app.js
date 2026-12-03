@@ -488,12 +488,18 @@ function setupMap() {
   $("zoom-out").addEventListener("click", () => map.zoomOut());
   $("locate").addEventListener("click", () => {
     if (!navigator.geolocation) return notify("এই ব্রাউজারে অবস্থান পাওয়া যাচ্ছে না।");
+    const control = $("locate");
+    control.disabled = true;
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
+        control.disabled = false;
         map.setView([coords.latitude, coords.longitude], 16);
         void inspect(coords.latitude, coords.longitude);
       },
-      () => notify("অবস্থান পাওয়া যায়নি। ব্রাউজারের লোকেশন অনুমতি দেখুন।"),
+      () => {
+        control.disabled = false;
+        notify("অবস্থান পাওয়া যায়নি। ব্রাউজারের লোকেশন অনুমতি দেখুন।");
+      },
       { timeout: 7000, maximumAge: 30000 }
     );
   });
