@@ -373,6 +373,19 @@ function setupSavedPoints() {
   let points = readSavedPoints(storage);
   const list = $("saved-list");
   const status = $("saved-status");
+  function persist(updated, message) {
+    try {
+      storage.setItem(savedPointKey, JSON.stringify(updated));
+      points = updated;
+      status.textContent = message;
+      render();
+      return true;
+    } catch {
+      status.textContent = "এই ব্রাউজারে সংরক্ষিত তালিকা বদলানো যায়নি।";
+      return false;
+    }
+  }
+
   function render() {
     list.replaceChildren();
     for (const point of points) {
@@ -384,7 +397,16 @@ function setupSavedPoints() {
         map.setView(point, homeZoom);
         void inspect(...point);
       });
-      item.append(open);
+      const remove = element("button", "সরান");
+      remove.type = "button";
+      remove.className = "button button-secondary";
+      remove.setAttribute("aria-label", open.textContent + " তালিকা থেকে সরান");
+      remove.addEventListener("click", () => {
+        if (persist(points.filter((entry) => entry !== point), "জায়গাটি সরানো হয়েছে।")) {
+          (list.querySelector("button") ?? $("saved-panel").querySelector("summary")).focus();
+        }
+      });
+      item.append(open, remove);
       list.append(item);
     }
   }
@@ -394,14 +416,7 @@ function setupSavedPoints() {
     const point = selection.map((value) => Number(value.toFixed(5)));
     const updated = [point, ...points.filter((entry) => entry[0] !== point[0] || entry[1] !== point[1])]
       .slice(0, savedPointLimit);
-    try {
-      storage.setItem(savedPointKey, JSON.stringify(updated));
-      points = updated;
-      status.textContent = "জায়গাটি সংরক্ষণ হয়েছে।";
-      render();
-    } catch {
-      status.textContent = "এই ব্রাউজারে জায়গা সংরক্ষণ করা যায়নি।";
-    }
+    persist(updated, "জায়গাটি সংরক্ষণ হয়েছে।");
   });
   render();
   $("saved-panel").hidden = false;
