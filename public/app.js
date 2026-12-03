@@ -220,7 +220,9 @@ async function inspect(latitude, longitude) {
 function setupMap() {
   if (!globalThis.L) {
     $("map-failure").hidden = false;
-    $("pick-center").disabled = true;
+    for (const id of ["pick-center", "home", "locate", "zoom-in", "zoom-out"]) {
+      $(id).disabled = true;
+    }
     $("retry-map").addEventListener("click", () => location.reload(), { once: true });
     return;
   }
