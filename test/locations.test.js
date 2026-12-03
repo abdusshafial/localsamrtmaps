@@ -28,6 +28,6 @@ test("loads only valid coordinates and respects the saved-place limit", () => {
   } };
   const points = readSavedPoints(storage);
   assert.equal(points.length, 20);
-  assert.deepEqual(points[0], [0, 0]);
-  assert.deepEqual(points.at(-1), [19, -19]);
+  assert.deepEqual(points[0], { point: [0, 0], name: "" });
+  assert.deepEqual(points.at(-1), { point: [19, -19], name: "" });
 });

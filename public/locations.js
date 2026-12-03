@@ -8,13 +8,18 @@ function coordinateNumber(text) {
 export const savedPointLimit = 20;
 export const savedPointKey = "localpulse.savedPoints";
 
+function savedEntry(value) {
+  const point = Array.isArray(value) ? value : value?.point;
+  if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite) ||
+      Math.abs(point[0]) > 85 || Math.abs(point[1]) > 180) return null;
+  const name = typeof value.name === "string" ? value.name.trim().slice(0, 60) : "";
+  return { point, name };
+}
+
 export function readSavedPoints(storage) {
   try {
     const values = JSON.parse(storage.getItem(savedPointKey) ?? "[]");
-    return Array.isArray(values) ? values.filter((point) =>
-      Array.isArray(point) && point.length === 2 && point.every(Number.isFinite) &&
-      Math.abs(point[0]) <= 85 && Math.abs(point[1]) <= 180
-    ).slice(0, savedPointLimit) : [];
+    return Array.isArray(values) ? values.map(savedEntry).filter(Boolean).slice(0, savedPointLimit) : [];
   } catch {
     return [];
   }

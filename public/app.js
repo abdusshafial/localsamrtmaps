@@ -397,9 +397,10 @@ function setupSavedPoints() {
   function render() {
     list.replaceChildren();
     $("saved-empty").hidden = points.length > 0;
-    for (const point of points) {
+    for (const entry of points) {
+      const { point, name } = entry;
       const item = element("li", "");
-      const open = element("button", point.map((coordinate) => digits.format(coordinate)).join(", "));
+      const open = element("button", name || point.map((coordinate) => digits.format(coordinate)).join(", "));
       open.type = "button";
       open.className = "button button-secondary";
       open.addEventListener("click", () => {
@@ -411,7 +412,7 @@ function setupSavedPoints() {
       remove.className = "button button-secondary";
       remove.setAttribute("aria-label", open.textContent + " তালিকা থেকে সরান");
       remove.addEventListener("click", () => {
-        if (persist(points.filter((entry) => entry !== point), "জায়গাটি সরানো হয়েছে।")) {
+        if (persist(points.filter((saved) => saved !== entry), "জায়গাটি সরানো হয়েছে।")) {
           (list.querySelector("button") ?? $("saved-panel").querySelector("summary")).focus();
         }
       });
@@ -423,7 +424,8 @@ function setupSavedPoints() {
   $("save-point").addEventListener("click", () => {
     if (!selection) return;
     const point = selection.map((value) => Number(value.toFixed(5)));
-    const updated = [point, ...points.filter((entry) => entry[0] !== point[0] || entry[1] !== point[1])]
+    const previous = points.find(({ point: saved }) => saved[0] === point[0] && saved[1] === point[1]);
+    const updated = [{ point, name: previous?.name ?? "" }, ...points.filter((entry) => entry !== previous)]
       .slice(0, savedPointLimit);
     persist(updated, "জায়গাটি সংরক্ষণ হয়েছে।");
   });
