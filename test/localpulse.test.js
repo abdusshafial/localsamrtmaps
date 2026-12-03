@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { serve } from "../api.js";
+import { findMapDetails } from "../lookup.js";
 
 const migration = readFileSync(new URL("../drizzle/0000_reports.sql", import.meta.url), "utf8");
 const origin = "https://localpulse.test";
@@ -49,4 +50,40 @@ test("rejects report bodies above the limit or with malformed UTF-8", async (t) 
   const invalid = await serve(postReport(Uint8Array.of(0x7b, 0xff, 0x7d)), db);
   assert.equal(invalid.status, 400);
   assert.equal(db.first("SELECT count(*) AS count FROM reports").count, 0);
+});
+
+test("recognizes a paved road and ignores incomplete or restricted map features", () => {
+  const point = { lat: 25, lon: 89 };
+  const elements = [
+    null,
+    { ...point, tags: { amenity: "pharmacy", access: "no" } },
+    { ...point, tags: { amenity: "pharmacy", name: "Public pharmacy", opening_hours: "24/7" } },
+    { tags: { highway: "construction", name: "Closed" }, geometry: [point, point] },
+    { tags: { highway: "service", surface: "gravel", name: "Incomplete" }, geometry: [point, { lat: 25 }] },
+    { tags: { highway: "residential", surface: "asphalt", name: "Open" }, geometry: [
+      { lat: 25.0004, lon: 88.9999 }, { lat: 25.0004, lon: 89.0001 }
+    ] }
+  ];
+  const details = findMapDetails(point, elements);
+  assert.deepEqual(details.pharmacy.map(({ name, open24 }) => [name, open24]), [["Public pharmacy", true]]);
+  assert.equal(details.road.name, "Open");
+  assert.equal(details.road.type, "paved");
+  assert.equal(details.road.distance, 44);
+});
+
+test("returns a live report that crosses the antimeridian", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+  const db = connect(t);
+  const entry = { ...report, latitude: 25, longitude: 179.9999 };
+  assert.equal((await serve(postReport(JSON.stringify(entry)), db)).status, 201);
+  const response = await serve(new Request(origin + "/api/location/live?lat=25&lon=-179.9999"), db);
+  const { alerts, reportsAvailable, weather } = await response.json();
+  assert.equal(reportsAvailable, true);
+  assert.equal(alerts.power.note, report.note);
+  assert.equal(weather, null);
+
+  const unavailable = await serve(new Request(origin + "/api/location/live?lat=25&lon=-179.9999"), {
+    async all() { throw new Error("Database unavailable"); }
+  });
+  assert.equal((await unavailable.json()).reportsAvailable, false);
 });
