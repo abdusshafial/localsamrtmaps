@@ -461,6 +461,16 @@ function setupMap() {
     void inspect(lat, lng);
   });
   $("retry-lookup").addEventListener("click", () => { if (selection) void inspect(...selection); });
+  $("copy-coordinates").addEventListener("click", async () => {
+    const point = selection;
+    if (!point) return;
+    try {
+      await navigator.clipboard.writeText(point.map((value) => value.toFixed(5)).join(", "));
+      if (selection === point) notify("স্থানাঙ্ক কপি হয়েছে।");
+    } catch {
+      if (selection === point) notify("কপি করা যায়নি। স্থানাঙ্ক দেখতে খোঁজার ফর্ম খুলুন।");
+    }
+  });
   $("share-location").addEventListener("click", shareLocation);
   $("home").addEventListener("click", () => map.setView(home, homeZoom));
   $("zoom-in").addEventListener("click", () => map.zoomIn());

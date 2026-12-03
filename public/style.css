@@ -169,7 +169,8 @@ a { color: inherit; }
 
 .lookup-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
 .lookup-heading h2 { margin:0; font-size:1.06rem; }
-.location-share { margin-bottom: 12px; }
+.location-share { display: flex; align-items: start; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.location-share label { flex-basis: 100%; }
 .location-share label { display: grid; gap: 4px; margin-top: 8px; }
 .location-share input { width: 100%; min-width: 0; padding: 6px; }
 .report-panel { margin-bottom: 12px; border: 1px solid var(--border); border-radius: 11px; }
