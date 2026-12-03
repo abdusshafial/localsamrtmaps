@@ -1,5 +1,5 @@
 import { categories, durations, radii } from "./categories.js";
-import { parsePoint, readSavedPoints, savedPointKey } from "./locations.js";
+import { parsePoint, readSavedPoints, savedPointKey, savedPointLimit } from "./locations.js";
 
 const paths = {
   brand: '<path d="M19 10C19 15 12 21 12 21S5 15 5 10a7 7 0 1 1 14 0Z"/><path d="M8.5 10.5h2l1.2-2.5 1.1 4 1.1-1.5h1.6"/>',
@@ -392,7 +392,8 @@ function setupSavedPoints() {
   $("save-point").addEventListener("click", () => {
     if (!selection) return;
     const point = selection.map((value) => Number(value.toFixed(5)));
-    const updated = [point, ...points.filter((entry) => entry[0] !== point[0] || entry[1] !== point[1])];
+    const updated = [point, ...points.filter((entry) => entry[0] !== point[0] || entry[1] !== point[1])]
+      .slice(0, savedPointLimit);
     try {
       storage.setItem(savedPointKey, JSON.stringify(updated));
       points = updated;
