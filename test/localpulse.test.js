@@ -141,6 +141,19 @@ test("prevents caching location validation errors", async () => {
   }
 });
 
+test("keeps expired alerts out of the active report feed", async (t) => {
+  const db = connect(t);
+  assert.equal((await serve(postReport(JSON.stringify(report)), db)).status, 201);
+  const expiredID = "4e830ba1-ef94-468c-b77d-265a2073af8d";
+  const now = Date.now();
+  db.run(`INSERT INTO reports (id, category, latitude, longitude, radius, created_at, expires_at)
+    VALUES (?, 'power', 25, 89, 150, ?, ?)`, expiredID, now - 100000, now - 1000);
+  const active = await serve(new Request(origin + "/api/reports"), db);
+  const archive = await serve(new Request(origin + "/api/reports?view=archive"), db);
+  assert.deepEqual((await active.json()).reports.map(({ id }) => id), [report.id]);
+  assert.deepEqual((await archive.json()).reports.map(({ id }) => id), [expiredID]);
+});
+
 test("serves the health endpoint and browser modules from the generated Worker", async () => {
   const project = new URL("../", import.meta.url);
   execFileSync(process.execPath, ["build.mjs"], { cwd: project });
