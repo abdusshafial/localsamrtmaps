@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parsePoint } from "../public/locations.js";
+import { parsePoint, readSavedPoints, savedPointKey } from "../public/locations.js";
 
 test("parses signed decimals in ASCII and Bengali", () => {
   assert.deepEqual(parsePoint(" 25.55009 ", "+89.06561"), [25.55009, 89.06561]);
@@ -12,4 +12,10 @@ test("requires both coordinates and checks their supported bounds", () => {
   for (const [lat, lon] of [["85.1", "0"], ["0", "-180.1"], [null, "0"], ["0", " "], ["0xA", "0"], ["0", "Infinity"]]) {
     assert.equal(parsePoint(lat, lon), null);
   }
+});
+
+test("recovers from missing or malformed browser storage", () => {
+  assert.deepEqual(readSavedPoints(undefined), []);
+  assert.deepEqual(readSavedPoints({ getItem() { return "{invalid"; } }), []);
+  assert.deepEqual(readSavedPoints({ getItem() { return "{}"; } }), []);
 });
