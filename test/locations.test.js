@@ -6,3 +6,10 @@ test("parses signed decimals in ASCII and Bengali", () => {
   assert.deepEqual(parsePoint(" 25.55009 ", "+89.06561"), [25.55009, 89.06561]);
   assert.deepEqual(parsePoint("২৫.৫৫০০৯", "−৮৯.০৬৫৬১"), [25.55009, -89.06561]);
 });
+
+test("requires both coordinates and checks their supported bounds", () => {
+  assert.deepEqual(parsePoint("-85", "180"), [-85, 180]);
+  for (const [lat, lon] of [["85.1", "0"], ["0", "-180.1"], [null, "0"], ["0", " "], ["0xA", "0"], ["0", "Infinity"]]) {
+    assert.equal(parsePoint(lat, lon), null);
+  }
+});
