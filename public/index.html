@@ -50,6 +50,33 @@
           <input id="share-url" type="url" readonly>
         </label>
       </div>
+      <details class="report-panel" id="report-panel" hidden>
+        <summary>স্থানীয় রিপোর্ট দিন</summary>
+        <form id="report-form">
+          <p>ম্যাপে বেছে নেওয়া জায়গায় রিপোর্টটি প্রকাশ হবে। ব্যক্তিগত তথ্য লিখবেন না।</p>
+          <fieldset id="report-fields">
+            <label>রিপোর্টের ধরন
+              <select id="report-category" name="category" required></select>
+            </label>
+            <div id="report-live-fields" class="report-live-fields">
+              <label>মেয়াদ
+                <select id="report-duration" name="duration"></select>
+              </label>
+              <label>রিপোর্টের পরিসর
+                <select id="report-radius" name="radius"></select>
+              </label>
+            </div>
+            <label>জায়গার নাম
+              <input name="place" maxlength="80">
+            </label>
+            <label>বিবরণ
+              <textarea name="note" rows="2" maxlength="280"></textarea>
+            </label>
+            <button class="button button-primary" type="submit">রিপোর্ট পাঠান</button>
+          </fieldset>
+          <p id="report-status" role="status"></p>
+        </form>
+      </details>
       <div class="empty" id="welcome">ম্যাপের যেকোনো জায়গায় ট্যাপ করুন অথবা ম্যাপের কেন্দ্র নির্বাচন করুন।</div>
       <div class="lookup-results" id="results" aria-busy="false" hidden>
         <h3 class="result-section-title">লাইভ পরিস্থিতি</h3>

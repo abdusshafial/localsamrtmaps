@@ -172,6 +172,19 @@ a { color: inherit; }
 .location-share { margin-bottom: 12px; }
 .location-share label { display: grid; gap: 4px; margin-top: 8px; }
 .location-share input { width: 100%; min-width: 0; padding: 6px; }
+.report-panel { margin-bottom: 12px; border: 1px solid var(--border); border-radius: 11px; }
+.report-panel summary { padding: 12px; color: var(--green-dark); cursor: pointer; font-weight: 700; }
+.report-panel form { padding: 0 12px 12px; }
+.report-panel p { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
+.report-panel fieldset { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 9px; }
+.report-panel label { display: grid; gap: 4px; font-size: .9rem; }
+.report-panel input, .report-panel select, .report-panel textarea {
+  width: 100%; min-width: 0; padding: 7px; border: 1px solid var(--border);
+  color: var(--ink); background: var(--paper); border-radius: 6px; font-size: 1rem;
+}
+.report-live-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.report-panel #report-status { margin: 8px 0 0; }
+.report-panel #report-status:empty { margin: 0; }
 #coordinates { color:var(--muted); font-size:.82rem; }
 .lookup-results { display:grid; gap:9px; padding:2px 2px 8px; }
 .detail-card { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; border:1px solid var(--border); border-radius:13px; padding:11px; }

@@ -1,3 +1,5 @@
+import { categories, durations, radii } from "./categories.js";
+
 const paths = {
   brand: '<path d="M19 10C19 15 12 21 12 21S5 15 5 10a7 7 0 1 1 14 0Z"/><path d="M8.5 10.5h2l1.2-2.5 1.1 4 1.1-1.5h1.6"/>',
   pin: '<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
@@ -205,7 +207,13 @@ function showDetails({ map: details, live, nodes, directory, searchRadius, roadR
 
 async function inspect(latitude, longitude) {
   const lon = ((longitude + 180) % 360 + 360) % 360 - 180;
+  const changed = !selection || selection[0] !== latitude || selection[1] !== lon;
   selection = [latitude, lon];
+  if (changed) {
+    $("report-panel").open = false;
+    $("report-status").textContent = "";
+  }
+  $("report-panel").hidden = false;
   clearTimeout(liveTimer);
   liveRequest?.abort();
   liveRequest = undefined;
@@ -244,6 +252,72 @@ async function inspect(latitude, longitude) {
   } finally {
     if (!controller.signal.aborted) $("results").setAttribute("aria-busy", "false");
   }
+}
+
+function addReportOption(select, value, label) {
+  const option = element("option", label);
+  option.value = value;
+  select.append(option);
+}
+
+function setupReportForm() {
+  const form = $("report-form");
+  const categoryField = $("report-category");
+  const status = $("report-status");
+  for (const [value, category] of Object.entries(categories)) {
+    addReportOption(categoryField, value, category.label);
+  }
+  for (const hours of durations) addReportOption($("report-duration"), hours, digits.format(hours) + " ঘণ্টা");
+  for (const radius of radii) addReportOption($("report-radius"), radius, distance(radius || 100));
+  $("report-duration").value = "6";
+
+  function syncReportFields() {
+    $("report-live-fields").hidden = categories[categoryField.value].type !== "live";
+  }
+  categoryField.addEventListener("change", syncReportFields);
+  syncReportFields();
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!selection || $("report-fields").disabled) return;
+    if (!globalThis.crypto?.randomUUID) {
+      status.textContent = "রিপোর্ট পাঠাতে HTTPS বা localhost ব্যবহার করুন।";
+      return;
+    }
+    const [latitude, longitude] = selection;
+    const fields = new FormData(form);
+    const category = categoryField.value;
+    const live = categories[category].type === "live";
+    const report = {
+      id: crypto.randomUUID(), category,
+      latitude: Number(latitude.toFixed(5)), longitude: Number(longitude.toFixed(5)),
+      radius: live ? Number(fields.get("radius")) : 0,
+      place: fields.get("place").trim(), note: fields.get("note").trim(),
+      duration: live ? Number(fields.get("duration")) : null
+    };
+    $("report-fields").disabled = true;
+    status.textContent = "রিপোর্ট পাঠানো হচ্ছে…";
+    try {
+      const response = await fetch("/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(report),
+        signal: AbortSignal.timeout(10000)
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      form.reset();
+      $("report-duration").value = "6";
+      syncReportFields();
+      status.textContent = "";
+      notify("রিপোর্ট প্রকাশ হয়েছে।");
+      if (selection?.[0] === latitude && selection[1] === longitude) void inspect(latitude, longitude);
+    } catch (failure) {
+      status.textContent = failure.message || "রিপোর্ট পাঠানো যায়নি। আবার চেষ্টা করুন।";
+    } finally {
+      $("report-fields").disabled = false;
+    }
+  });
 }
 
 async function shareLocation() {
@@ -319,6 +393,7 @@ function setupMap() {
       { timeout: 7000, maximumAge: 30000 }
     );
   });
+  setupReportForm();
   if (sharedPoint) void inspect(...sharedPoint);
 }
 
