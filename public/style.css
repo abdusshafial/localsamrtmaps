@@ -174,7 +174,12 @@ a { color: inherit; }
 .location-share input { width: 100%; min-width: 0; padding: 6px; }
 .report-panel { margin-bottom: 12px; border: 1px solid var(--border); border-radius: 11px; }
 .report-panel summary { padding: 12px; color: var(--green-dark); cursor: pointer; font-weight: 700; }
-.report-panel form { padding: 0 12px 12px; }
+.report-panel form, .saved-content { padding: 0 12px 12px; }
+#saved-list { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+#saved-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+#saved-list button:first-child { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+#saved-status { margin-top: 8px; }
+#saved-status:empty { margin: 0; }
 .report-panel p { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
 .report-panel fieldset { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 9px; }
 .report-panel label { display: grid; gap: 4px; font-size: .9rem; }
