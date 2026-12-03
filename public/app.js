@@ -402,7 +402,9 @@ function setupSavedPoints() {
     for (const entry of points) {
       const { point, name } = entry;
       const item = element("li", "");
-      const open = element("button", name || point.map((coordinate) => digits.format(coordinate)).join(", "));
+      const coordinates = point.map((coordinate) => digits.format(coordinate)).join(", ");
+      const open = element("button", name || coordinates);
+      if (name) open.append(element("small", coordinates));
       open.type = "button";
       open.className = "button button-secondary";
       open.addEventListener("click", () => {
@@ -412,7 +414,7 @@ function setupSavedPoints() {
       const remove = element("button", "সরান");
       remove.type = "button";
       remove.className = "button button-secondary";
-      remove.setAttribute("aria-label", open.textContent + " তালিকা থেকে সরান");
+      remove.setAttribute("aria-label", (name || coordinates) + " তালিকা থেকে সরান");
       remove.addEventListener("click", () => {
         if (persist(points.filter((saved) => saved !== entry), "জায়গাটি সরানো হয়েছে।")) {
           (list.querySelector("button") ?? $("saved-panel").querySelector("summary")).focus();

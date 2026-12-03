@@ -180,6 +180,12 @@ a { color: inherit; }
 #saved-list { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
 #saved-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
 #saved-list button:first-child { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+#saved-list li { padding-block: 6px; border-top: 1px solid var(--border); }
+#saved-list li > button:first-child { display: grid; justify-content: start; text-align: start; gap: 3px; }
+#saved-list small { color: var(--muted); }
+#save-point-form, .saved-edit form { display: grid; gap: 6px; padding: 0; }
+.saved-edit { grid-column: 1 / -1; }
+.saved-edit summary { padding: 4px 0; font-size: .875rem; }
 #saved-status { margin-top: 8px; }
 #saved-status:empty { margin: 0; }
 .report-panel p { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
