@@ -15,6 +15,10 @@
   <script type="module" src="/app.js"></script>
 </head>
 <body>
+  <nav class="skip-links" aria-label="পাতার অংশ">
+    <a href="#map">ম্যাপে যান</a>
+    <a href="#feed-title">ফলাফলে যান</a>
+  </nav>
   <header class="header">
     <div class="brand">
       <span class="brand-icon" data-icon="brand"></span>
@@ -30,7 +34,7 @@
     <section class="feed" aria-labelledby="feed-title">
       <div class="intro">
         <div class="eyebrow"><span data-icon="pulse"></span> মধ্যপাড়ার লাইভ ম্যাপ</div>
-        <h1 id="feed-title">এই জায়গায় কী আছে?</h1>
+        <h1 id="feed-title" tabindex="-1">এই জায়গায় কী আছে?</h1>
         <p>ম্যাপে একটি জায়গা বেছে নিন। আশপাশের তথ্য নিজে থেকেই দেখাবে।</p>
       </div>
       <div class="lookup-heading">
