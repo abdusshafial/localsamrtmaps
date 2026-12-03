@@ -53,7 +53,10 @@
       <details class="report-panel" id="saved-panel" hidden>
         <summary>সংরক্ষিত জায়গা</summary>
         <div class="saved-content">
-          <button class="button button-secondary" id="save-point" type="button" disabled>এই জায়গা সংরক্ষণ করুন</button>
+          <form id="save-point-form">
+            <label>জায়গার নাম <input id="save-point-name" maxlength="60" disabled></label>
+            <button class="button button-secondary" id="save-point" type="submit" disabled>এই জায়গা সংরক্ষণ করুন</button>
+          </form>
           <p id="saved-status" role="status"></p>
           <p id="saved-empty">এখনও কোনো জায়গা সংরক্ষণ করা হয়নি।</p>
           <ul id="saved-list"></ul>

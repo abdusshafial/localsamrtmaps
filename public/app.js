@@ -225,6 +225,8 @@ async function inspect(latitude, longitude) {
   const changed = !selection || selection[0] !== latitude || selection[1] !== lon;
   selection = [latitude, lon];
   $("save-point").disabled = false;
+  $("save-point-name").disabled = false;
+  if (changed) $("save-point-name").value = "";
   if (changed) {
     $("report-panel").open = false;
     $("report-status").textContent = "";
@@ -421,14 +423,17 @@ function setupSavedPoints() {
     }
   }
 
-  $("save-point").addEventListener("click", () => {
+  $("save-point-form").addEventListener("submit", (event) => {
+    event.preventDefault();
     if (!selection) return;
     const point = selection.map((value) => Number(value.toFixed(5)));
     const id = savedPointID(point);
     const previous = points.find((entry) => savedPointID(entry.point) === id);
-    const updated = [{ point, name: previous?.name ?? "" }, ...points.filter((entry) => savedPointID(entry.point) !== id)]
+    const nameField = $("save-point-name");
+    const name = nameField.value.trim() || previous?.name || "";
+    const updated = [{ point, name }, ...points.filter((entry) => savedPointID(entry.point) !== id)]
       .slice(0, savedPointLimit);
-    persist(updated, "জায়গাটি সংরক্ষণ হয়েছে।");
+    if (persist(updated, "জায়গাটি সংরক্ষণ হয়েছে।")) nameField.value = "";
   });
   addEventListener("storage", (event) => {
     if (event.storageArea !== storage || (event.key !== savedPointKey && event.key !== null)) return;
