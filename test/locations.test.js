@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parsePoint, readSavedPoints, savedPointKey } from "../public/locations.js";
+import { mergeSavedPoints, parsePoint, parseSavedBackup, readSavedPoints, savedPointID, savedPointKey } from "../public/locations.js";
 
 test("parses signed decimals in ASCII and Bengali", () => {
   assert.deepEqual(parsePoint(" 25.55009 ", "+89.06561"), [25.55009, 89.06561]);
@@ -30,4 +30,12 @@ test("loads only valid coordinates and respects the saved-place limit", () => {
   assert.equal(points.length, 20);
   assert.deepEqual(points[0], { point: [0, 0], name: "" });
   assert.deepEqual(points.at(-1), { point: [19, -19], name: "" });
+});
+
+test("recovers both legacy and named saved places", () => {
+  const entries = [[25, 89], { point: [24, 90], name: " মধ্যপাড়া " }, { point: [0, 0], name: 123 }];
+  const points = readSavedPoints({ getItem: () => JSON.stringify(entries) });
+  assert.deepEqual(points, [
+    { point: [25, 89], name: "" }, { point: [24, 90], name: "মধ্যপাড়া" }, { point: [0, 0], name: "" }
+  ]);
 });
