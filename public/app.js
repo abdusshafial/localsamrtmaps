@@ -226,6 +226,17 @@ async function inspect(latitude, longitude) {
   }
 }
 
+function linkedPoint() {
+  const params = new URLSearchParams(location.search);
+  const latitude = params.get("lat");
+  const longitude = params.get("lon");
+  if (!latitude?.trim() || !longitude?.trim()) return null;
+  const lat = Number(latitude);
+  const lon = Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) return null;
+  return [lat, lon];
+}
+
 function setupMap() {
   if (!globalThis.L) {
     $("map-failure").hidden = false;
@@ -235,7 +246,8 @@ function setupMap() {
     $("retry-map").addEventListener("click", () => location.reload(), { once: true });
     return;
   }
-  map = L.map("map", { zoomControl: false, minZoom: 3, maxZoom: 19 }).setView(home, homeZoom);
+  const sharedPoint = linkedPoint();
+  map = L.map("map", { zoomControl: false, minZoom: 3, maxZoom: 19 }).setView(sharedPoint ?? home, homeZoom);
   map.attributionControl.setPrefix(false);
   const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -267,6 +279,7 @@ function setupMap() {
       { timeout: 7000, maximumAge: 30000 }
     );
   });
+  if (sharedPoint) void inspect(...sharedPoint);
 }
 
 document.addEventListener("visibilitychange", () => {
