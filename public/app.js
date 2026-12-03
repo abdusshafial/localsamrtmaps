@@ -230,11 +230,13 @@ function setupMap() {
   map.attributionControl.setPrefix(false);
   const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
+  });
   let tileLoaded = false;
+  tiles.on("loading", () => { tileLoaded = false; });
   tiles.on("tileload", () => { tileLoaded = true; $("map-failure").hidden = true; });
   tiles.on("load", () => { $("map-failure").hidden = tileLoaded; });
   $("retry-map").addEventListener("click", () => { tileLoaded = false; tiles.redraw(); });
+  tiles.addTo(map);
   resultLayers = L.layerGroup().addTo(map);
   map.on("click", ({ latlng }) => { void inspect(latlng.lat, latlng.lng); });
   $("pick-center").addEventListener("click", () => {
