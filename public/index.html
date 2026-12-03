@@ -103,6 +103,13 @@
       </details>
       <div class="empty" id="welcome">ম্যাপের যেকোনো জায়গায় ট্যাপ করুন অথবা ম্যাপের কেন্দ্র নির্বাচন করুন।</div>
       <div class="lookup-results" id="results" aria-busy="false" hidden>
+        <label class="result-filter">যে ফলাফল দেখবেন
+          <select id="result-filter">
+            <option value="all">সব ফলাফল</option>
+            <option value="live">লাইভ পরিস্থিতি</option>
+            <option value="places">সুবিধা ও অবকাঠামো</option>
+          </select>
+        </label>
         <section id="live-section" class="result-group" aria-labelledby="live-title">
         <h3 id="live-title" class="result-section-title">লাইভ পরিস্থিতি</h3>
         <article class="detail-card"><span class="category-icon color-amber" data-icon="bolt"></span><div><h3>বিদ্যুৎ ও লোডশেডিং</h3><div id="power-result"></div></div></article>

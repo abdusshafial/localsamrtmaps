@@ -489,6 +489,10 @@ function setupMap() {
       { timeout: 7000, maximumAge: 30000 }
     );
   });
+  $("result-filter").addEventListener("change", ({ target }) => {
+    $("live-section").hidden = target.value === "places";
+    $("places-section").hidden = target.value === "live";
+  });
   setupReportForm();
   setupSavedPoints();
   $("coordinates-panel").hidden = false;
