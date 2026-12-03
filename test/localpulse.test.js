@@ -116,6 +116,15 @@ test("prefers the complete mirror and preserves partial results if both mirrors 
   assert.equal(mock.mock.calls.filter(({ arguments: args }) => args[0].includes("overpass-api.de")).length, 2);
 });
 
+test("uses the bundled Madhyapara map when requests fail", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+  const response = await serve(new Request(origin + "/api/location?lat=25.55009&lon=89.06561"), connect(t));
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.map.source, "snapshot");
+  assert.equal(data.searchRadius, 1500);
+});
+
 test("serves the health endpoint and browser modules from the generated Worker", async () => {
   const project = new URL("../", import.meta.url);
   execFileSync(process.execPath, ["build.mjs"], { cwd: project });
