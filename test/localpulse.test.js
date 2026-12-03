@@ -176,7 +176,14 @@ test("serves the health endpoint and browser modules from the generated Worker",
   assert.deepEqual(await (await get("/api/health")).json(), { status: "ok" });
   const page = await get("/");
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /id="report-form"/);
+  const html = await page.text();
+  assert.match(html, /id="report-form"/);
+  assert.match(html, /id="coordinates-form"/);
+  assert.match(html, /id="saved-panel"/);
+  assert.match(html, /id="result-filter"/);
+  const locations = await get("/locations.js");
+  assert.equal(locations.status, 200);
+  assert.match(await locations.text(), /export function parsePoint/);
   const app = await get("/app.js");
   assert.match(await app.text(), /from "\.\/categories\.js"/);
   const categories = await get("/categories.js", "HEAD");
