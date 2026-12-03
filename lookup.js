@@ -133,11 +133,15 @@ async function nearbyReports(origin, db, liveOnly) {
   const time = Date.now();
   const latDelta = searchRadius / metersPerDegree;
   const lonDelta = latDelta / Math.cos(origin.lat * Math.PI / 180);
+  const west = origin.lon - lonDelta;
+  const east = origin.lon + lonDelta;
+  const wraps = west <= -180 || east >= 180;
+  const longitudeFilter = wraps ? "(longitude >= ? OR longitude <= ?)" : "longitude BETWEEN ? AND ?";
   const rows = await db.all(
     "SELECT category, latitude, longitude, radius, place, note, created_at AS createdAt, expires_at AS expiresAt " +
     "FROM reports WHERE " + (liveOnly ? "expires_at > ?" : "(expires_at IS NULL OR expires_at > ?)") +
-    " AND latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ? ORDER BY created_at DESC LIMIT 200",
-    time, origin.lat - latDelta, origin.lat + latDelta, origin.lon - lonDelta, origin.lon + lonDelta
+    " AND latitude BETWEEN ? AND ? AND " + longitudeFilter + " ORDER BY created_at DESC LIMIT 200",
+    time, origin.lat - latDelta, origin.lat + latDelta, west <= -180 ? west + 360 : west, east >= 180 ? east - 360 : east
   );
   const alerts = { power: null, flood: null, network: null };
   const nodes = { pharmacy: [], toilets: [], ev: [], atm: [], damage: [] };
