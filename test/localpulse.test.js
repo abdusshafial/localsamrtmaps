@@ -180,6 +180,9 @@ test("serves the health endpoint and browser modules from the generated Worker",
   assert.match(html, /id="report-form"/);
   assert.match(html, /id="coordinates-form"/);
   assert.match(html, /id="saved-panel"/);
+  assert.match(html, /id="save-point-name"/);
+  assert.match(html, /id="export-points"/);
+  assert.match(html, /id="import-points"/);
   assert.match(html, /id="result-filter"/);
   const locations = await get("/locations.js");
   assert.equal(locations.status, 200);
