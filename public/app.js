@@ -214,6 +214,7 @@ async function inspect(latitude, longitude) {
   $("lookup-status").textContent = "তথ্য খোঁজা হচ্ছে…";
   $("map-source-date").textContent = "";
   $("results").hidden = false;
+  $("results").setAttribute("aria-busy", "true");
   $("welcome").hidden = true;
   $("retry-lookup").hidden = true;
   for (const id of resultIds) $(id + "-result").textContent = "তথ্য খোঁজা হচ্ছে…";
@@ -231,6 +232,8 @@ async function inspect(latitude, longitude) {
     $("lookup-status").textContent = "লোকেশনের তথ্য আনা যায়নি";
     $("retry-lookup").hidden = false;
     scheduleLive();
+  } finally {
+    if (!controller.signal.aborted) $("results").setAttribute("aria-busy", "false");
   }
 }
 
