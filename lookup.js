@@ -214,7 +214,8 @@ export async function lookupLocation(request, db, liveOnly = false) {
     return Response.json({ error: "ম্যাপে সঠিক লোকেশন বেছে নিন।" }, { status: 400 });
   }
 
-  const origin = { lat: Number(lat.toFixed(5)), lon: Number(lon.toFixed(5)) };
+  const roundedLongitude = Number(lon.toFixed(5));
+  const origin = { lat: Number(lat.toFixed(5)), lon: roundedLongitude === 180 ? -180 : roundedLongitude };
   const [map, reports, weather] = await Promise.all([
     liveOnly ? null : mapDetails(origin),
     nearbyReports(origin, db, liveOnly).catch(() => null),
