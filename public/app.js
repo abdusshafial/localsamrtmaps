@@ -482,6 +482,10 @@ function setupSavedPoints() {
     if (!file) return;
     currentTarget.disabled = true;
     try {
+      if (file.size > 64 * 1024) {
+        status.textContent = "ব্যাকআপ ফাইলটি ৬৪ কিলোবাইটের বেশি।";
+        return;
+      }
       const imported = parseSavedBackup(await file.text());
       persist(mergeSavedPoints(points, imported), "ব্যাকআপ থেকে জায়গাগুলো যোগ হয়েছে।");
     } catch {
