@@ -154,6 +154,20 @@ test("keeps expired alerts out of the active report feed", async (t) => {
   assert.deepEqual((await archive.json()).reports.map(({ id }) => id), [expiredID]);
 });
 
+test("returns a typed missing page with an empty HEAD response", async () => {
+  const get = (method) => serve(new Request(origin + "/missing", { method }), {}, () => null);
+  const missing = await get("GET");
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get("Content-Type"), "text/plain; charset=utf-8");
+  assert.ok(await missing.text());
+  const head = await get("HEAD");
+  assert.equal(head.status, 404);
+  assert.equal(await head.text(), "");
+  const post = await get("POST");
+  assert.equal(post.status, 405);
+  assert.equal(post.headers.get("Allow"), "GET, HEAD");
+});
+
 test("serves the health endpoint and browser modules from the generated Worker", async () => {
   const project = new URL("../", import.meta.url);
   execFileSync(process.execPath, ["build.mjs"], { cwd: project });
