@@ -34,6 +34,7 @@ let selection;
 let activeRequest;
 let toastTimer;
 let liveTimer;
+let liveRequest;
 let liveData;
 
 function notify(message) {
@@ -150,19 +151,24 @@ function scheduleLive() {
 
 async function refreshLive() {
   const point = selection;
-  if (!point || document.hidden) return;
+  if (!point || document.hidden || liveRequest) return;
+  const controller = new AbortController();
+  liveRequest = controller;
   renderLive();
   try {
     const params = new URLSearchParams({ lat: point[0].toFixed(5), lon: point[1].toFixed(5) });
-    const response = await fetch("/api/location/live?" + params, { signal: AbortSignal.timeout(7000) });
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(7000)]);
+    const response = await fetch("/api/location/live?" + params, { signal });
     if (response.ok) {
       const result = await response.json();
-      if (point === selection) liveData = result;
+      if (point === selection && !controller.signal.aborted) liveData = result;
     }
   } catch {
     // Any expired report is still hidden by the client clock.
+  } finally {
+    if (liveRequest === controller) liveRequest = undefined;
   }
-  if (point !== selection) return;
+  if (point !== selection || controller.signal.aborted) return;
   renderLive();
   scheduleLive();
 }
@@ -200,6 +206,8 @@ async function inspect(latitude, longitude) {
   const lon = ((longitude + 180) % 360 + 360) % 360 - 180;
   selection = [latitude, lon];
   clearTimeout(liveTimer);
+  liveRequest?.abort();
+  liveRequest = undefined;
   liveData = undefined;
   $("rain-result").textContent = "";
   activeRequest?.abort();
@@ -315,6 +323,11 @@ function setupMap() {
 
 document.addEventListener("visibilitychange", () => {
   clearTimeout(liveTimer);
-  if (!document.hidden && liveData) void refreshLive();
+  if (document.hidden) {
+    liveRequest?.abort();
+    liveRequest = undefined;
+  } else if (liveData || $("retry-lookup").hidden === false) {
+    void refreshLive();
+  }
 });
 setupMap();
