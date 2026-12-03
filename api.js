@@ -87,6 +87,11 @@ export async function handleReports(request, db) {
 
 export async function serve(request, db, assets) {
   const { pathname } = new URL(request.url);
+  if (pathname === "/api/health") {
+    if (request.method === "HEAD") return new Response(null, { headers: { "Cache-Control": "no-store" } });
+    if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+    return json({ status: "ok" });
+  }
   if (pathname === "/api/location" || pathname === "/api/location/live") {
     return lookupLocation(request, db, pathname.endsWith("/live"));
   }
