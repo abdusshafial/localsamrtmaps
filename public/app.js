@@ -492,12 +492,16 @@ function setupMap() {
       { timeout: 7000, maximumAge: 30000 }
     );
   });
-  $("result-filter").addEventListener("change", ({ target }) => {
-    $("live-section").hidden = target.value === "places";
-    $("places-section").hidden = target.value === "live";
-    if (target.value === "live") placeLayers.removeFrom(map);
+  const filter = $("result-filter");
+  const applyFilter = () => {
+    $("live-section").hidden = filter.value === "places";
+    $("places-section").hidden = filter.value === "live";
+    if (filter.value === "live") placeLayers.removeFrom(map);
     else placeLayers.addTo(map);
-  });
+  };
+  filter.addEventListener("change", applyFilter);
+  addEventListener("pageshow", applyFilter);
+  applyFilter();
   setupReportForm();
   setupSavedPoints();
   $("coordinates-panel").hidden = false;
