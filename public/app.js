@@ -388,6 +388,7 @@ function setupSavedPoints() {
 
   function render() {
     list.replaceChildren();
+    $("saved-empty").hidden = points.length > 0;
     for (const point of points) {
       const item = element("li", "");
       const open = element("button", point.map((coordinate) => digits.format(coordinate)).join(", "));
