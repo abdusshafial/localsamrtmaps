@@ -219,6 +219,7 @@ a { color: inherit; }
 .directory-entry a { color:var(--green-dark); font-weight:700; }
 .directory-entry small { display:block; margin-top:3px; }
 
+.result-group { display: grid; gap: 9px; }
 .result-section-title { margin:5px 0 0; font-size:.92rem; color:var(--green-dark); }
 .result-section-title:first-child { margin-top:0; }
 .detail-card .source-note { margin-top:6px; color:var(--muted); font-size:.82rem; }
