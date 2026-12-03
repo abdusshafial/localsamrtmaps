@@ -39,3 +39,8 @@ test("recovers both legacy and named saved places", () => {
     { point: [25, 89], name: "" }, { point: [24, 90], name: "মধ্যপাড়া" }, { point: [0, 0], name: "" }
   ]);
 });
+
+test("identifies the same saved place at either date-line longitude", () => {
+  assert.equal(savedPointID([24.123456, 180]), savedPointID([24.12346, -180]));
+  assert.notEqual(savedPointID([24.1235, 180]), savedPointID([24.1234, 180]));
+});
