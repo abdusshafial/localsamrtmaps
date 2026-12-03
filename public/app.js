@@ -404,6 +404,7 @@ function setupSavedPoints() {
   function render() {
     list.replaceChildren();
     $("saved-empty").hidden = points.length > 0;
+    $("export-points").disabled = points.length === 0;
     for (const entry of points) {
       const { point, name } = entry;
       const item = element("li", "");
@@ -464,6 +465,17 @@ function setupSavedPoints() {
     const updated = [{ point, name }, ...points.filter((entry) => savedPointID(entry.point) !== id)]
       .slice(0, savedPointLimit);
     if (persist(updated, "জায়গাটি সংরক্ষণ হয়েছে।")) nameField.value = "";
+  });
+  $("export-points").addEventListener("click", () => {
+    const backup = new Blob([JSON.stringify(points, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(backup);
+    const link = element("a", "");
+    link.href = url;
+    link.download = "localpulse-saved-places.json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   addEventListener("storage", (event) => {
     if (event.storageArea !== storage || (event.key !== savedPointKey && event.key !== null)) return;
