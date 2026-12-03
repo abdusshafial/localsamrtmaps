@@ -210,8 +210,9 @@ function showDetails({ map: details, live, nodes, directory, searchRadius, roadR
     ? [road.name, roadLabel, surface, distance(road.distance) + " দূরে"].filter(Boolean).join(" · ")
     : details ? distance(roadRadius) + " এর মধ্যে ম্যাপে কোনো পথ বা রাস্তা পাওয়া যায়নি।" : "রাস্তার তথ্যসূত্রে এখন সংযোগ হচ্ছে না।";
   const snapshot = details?.source === "snapshot";
-  $("lookup-status").textContent = snapshot ? "সংরক্ষিত ম্যাপের তথ্য" : details ? "লোকেশনের তথ্য" : "ম্যাপের ফল অসম্পূর্ণ";
-  $("retry-lookup").hidden = Boolean(details) && !snapshot;
+  const incomplete = !details || details.source === "partial";
+  $("lookup-status").textContent = snapshot ? "সংরক্ষিত ম্যাপের তথ্য" : incomplete ? "ম্যাপের ফল অসম্পূর্ণ" : "লোকেশনের তথ্য";
+  $("retry-lookup").hidden = !incomplete && !snapshot;
   if (snapshot) {
     $("map-source-date").textContent = " · সংরক্ষিত ম্যাপ " +
       new Intl.DateTimeFormat("bn-BD", { dateStyle: "long", timeZone: "UTC" }).format(new Date(details.snapshotDate));

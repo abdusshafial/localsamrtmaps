@@ -104,6 +104,9 @@ async function requestMapData(origin, fallback) {
       if (!response.ok) continue;
       const data = await response.json();
       if (Array.isArray(data.elements) && !data.remark) return { ...findMapDetails(origin, data.elements), source: "live" };
+      if (Array.isArray(data.elements) && data.elements.length && !fallback) {
+        return { ...findMapDetails(origin, data.elements), source: "partial" };
+      }
     } catch {
       // Try the next OpenStreetMap mirror.
     }
