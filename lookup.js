@@ -190,7 +190,8 @@ async function weatherEstimate(origin) {
       const response = await fetch("https://api.open-meteo.com/v1/forecast?" + params, { signal: AbortSignal.timeout(3500) });
       if (!response.ok) return null;
       const { current } = await response.json();
-      if (!Number.isFinite(current?.precipitation) || !Number.isFinite(current.interval)) return null;
+      if (!Number.isFinite(current?.precipitation) || current.precipitation < 0 ||
+          !Number.isFinite(current.interval) || current.interval <= 0) return null;
       const time = Date.parse(current.time + "Z");
       if (!Number.isFinite(time) || Math.abs(Date.now() - time) > 60 * 60 * 1000) return null;
       return { mm: current.precipitation, interval: current.interval, time };
