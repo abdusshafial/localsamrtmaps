@@ -46,6 +46,11 @@ function notify(message) {
   toastTimer = setTimeout(() => { $("toast").hidden = true; }, 4500);
 }
 
+function mapPoint(latitude, longitude) {
+  const worlds = Math.round((map.getCenter().lng - longitude) / 360);
+  return [latitude, longitude + 360 * worlds];
+}
+
 function makeMarker(point, name, tone, title, layer) {
   const marker = L.marker(point, {
     icon: L.divIcon({
@@ -81,7 +86,7 @@ function showPlaces(id, places, symbol, tone, label, radius, mapAvailable) {
     const detail = facts.join(" · ");
     entry.append(button, element("small", detail));
     list.append(entry);
-    const marker = makeMarker([place.lat, place.lon], symbol, tone, title, resultLayers);
+    const marker = makeMarker(mapPoint(place.lat, place.lon), symbol, tone, title, resultLayers);
     const popup = element("div", "");
     popup.append(element("strong", title), element("p", detail));
     const link = element("a", "OpenStreetMap-এ দেখুন");
@@ -178,7 +183,7 @@ async function refreshLive() {
 function showDetails({ map: details, live, nodes, directory, searchRadius, roadRadius }) {
   liveData = live;
   if (Number.isFinite(searchRadius) && searchRadius > 0) {
-    L.circle(selection, {
+    L.circle(mapPoint(...selection), {
       radius: searchRadius, color: "#236a92", weight: 1, dashArray: "5 6",
       fill: false, interactive: false
     }).addTo(resultLayers).bringToBack();
@@ -206,6 +211,7 @@ function showDetails({ map: details, live, nodes, directory, searchRadius, roadR
 }
 
 async function inspect(latitude, longitude) {
+  if (Math.abs(latitude) > 85) return notify("৮৫ ডিগ্রি অক্ষাংশের ভেতরে লোকেশন বেছে নিন।");
   const lon = ((longitude + 180) % 360 + 360) % 360 - 180;
   const changed = !selection || selection[0] !== latitude || selection[1] !== lon;
   selection = [latitude, lon];
@@ -224,7 +230,7 @@ async function inspect(latitude, longitude) {
   activeRequest = controller;
   resultLayers.clearLayers();
   map.closePopup();
-  makeMarker(selection, "pin", "blue", "নির্বাচিত জায়গা", resultLayers);
+  makeMarker(mapPoint(...selection), "pin", "blue", "নির্বাচিত জায়গা", resultLayers);
   const coordinates = digits.format(latitude) + ", " + digits.format(lon);
   $("coordinates").textContent = coordinates;
   $("report-point").textContent = coordinates;
@@ -375,7 +381,7 @@ function setupMap() {
     return;
   }
   const sharedPoint = linkedPoint();
-  map = L.map("map", { zoomControl: false, minZoom: 3, maxZoom: 19 }).setView(sharedPoint ?? home, homeZoom);
+  map = L.map("map", { zoomControl: false, minZoom: 3, maxZoom: 19, worldCopyJump: true }).setView(sharedPoint ?? home, homeZoom);
   map.attributionControl.setPrefix(false);
   const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
