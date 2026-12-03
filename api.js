@@ -106,6 +106,7 @@ export async function serve(request, db, assets) {
   return new Response(request.method === "HEAD" ? null : asset.body, {
     headers: {
       "Content-Type": asset.type,
+      "Cache-Control": "no-cache",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "strict-origin-when-cross-origin"
     }
