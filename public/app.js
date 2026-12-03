@@ -418,7 +418,27 @@ function setupSavedPoints() {
           (list.querySelector("button") ?? $("saved-panel").querySelector("summary")).focus();
         }
       });
-      item.append(open, remove);
+      const edit = element("details", "");
+      edit.className = "saved-edit";
+      const summary = element("summary", "নাম বদলান");
+      const form = element("form", "");
+      const label = element("label", "জায়গার নাম");
+      const input = element("input", "");
+      input.maxLength = 60;
+      input.value = name;
+      label.append(input);
+      const submit = element("button", "নাম সংরক্ষণ করুন");
+      submit.type = "submit";
+      submit.className = "button button-secondary";
+      form.append(label, submit);
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const index = points.indexOf(entry);
+        const updated = points.map((saved) => saved === entry ? { ...saved, name: input.value.trim() } : saved);
+        if (persist(updated, "নাম সংরক্ষণ হয়েছে।")) list.children[index]?.querySelector("summary").focus();
+      });
+      edit.append(summary, form);
+      item.append(open, remove, edit);
       list.append(item);
     }
   }
