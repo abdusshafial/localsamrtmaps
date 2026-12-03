@@ -38,7 +38,8 @@ export async function handleReports(request, db) {
   if (request.headers.get("origin") && request.headers.get("origin") !== new URL(request.url).origin) {
     return error("অনুরোধের উৎস গ্রহণযোগ্য নয়।", 403);
   }
-  if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
+  const mediaType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (mediaType !== "application/json") {
     return error("JSON ফরম্যাটে রিপোর্ট পাঠান।", 415);
   }
 
