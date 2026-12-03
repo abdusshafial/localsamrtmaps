@@ -125,6 +125,14 @@ test("uses the bundled Madhyapara map when requests fail", async (t) => {
   assert.equal(data.searchRadius, 1500);
 });
 
+test("omits weather with an invalid accumulation interval", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json({ current: {
+    precipitation: 2, interval: 0, time: new Date().toISOString().slice(0, 16)
+  } }));
+  const response = await serve(new Request(origin + "/api/location/live?lat=22.6&lon=90.5"), connect(t));
+  assert.equal((await response.json()).weather, null);
+});
+
 test("serves the health endpoint and browser modules from the generated Worker", async () => {
   const project = new URL("../", import.meta.url);
   execFileSync(process.execPath, ["build.mjs"], { cwd: project });
