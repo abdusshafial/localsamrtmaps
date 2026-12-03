@@ -32,8 +32,12 @@ export function findMapDetails(origin, elements) {
   const places = { pharmacy: [], toilets: [], ev: [], atm: [], damage: [] };
   let road = null;
   let roadDistance = Infinity;
+  const seen = new Set();
   for (const item of elements) {
     if (!item || typeof item !== "object") continue;
+    const identity = item.type && Number.isSafeInteger(item.id) ? item.type + "/" + item.id : null;
+    if (identity && seen.has(identity)) continue;
+    if (identity) seen.add(identity);
     const tags = item.tags ?? {};
     const key = tags.amenity === "charging_station" ? "ev" : tags.atm === "yes" ? "atm" : tags.amenity;
     if (key && Object.hasOwn(places, key) && !restrictedAccess.has(tags.access)) {
