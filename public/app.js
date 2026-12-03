@@ -198,7 +198,7 @@ function showDetails({ map: details, live, nodes, directory, searchRadius, roadR
     const nearby = [...(details?.[key] ?? []), ...(nodes[key] ?? [])]
       .sort((a, b) => a.distance - b.distance).slice(0, 5);
     placeCount += nearby.length;
-    showPlaces(id + "-result", nearby, symbol, tone, label, searchRadius, Boolean(details));
+    showPlaces(id + "-result", nearby, symbol, tone, label, searchRadius, Boolean(details) && details.source !== "partial");
   }
   showDirectory(directory);
   $("places-title").textContent = "সুবিধা ও অবকাঠামো · " + digits.format(placeCount) + "টি পিন";

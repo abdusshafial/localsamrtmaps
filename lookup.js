@@ -135,6 +135,7 @@ async function mapDetails(origin) {
   if (mapCache.get(key) === entry) {
     if (!result) mapCache.delete(key);
     else if (result.source === "snapshot") entry.expires = Date.now() + 60000;
+    else if (result.source === "partial") entry.expires = Date.now() + 15000;
   }
   return result;
 }
