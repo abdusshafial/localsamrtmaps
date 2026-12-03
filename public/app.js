@@ -192,12 +192,15 @@ function showDetails({ map: details, live, nodes, directory, searchRadius, roadR
   }
   renderLive();
   scheduleLive();
+  let placeCount = 0;
   for (const [key, [id, symbol, tone, label]] of Object.entries(spotTypes)) {
     const nearby = [...(details?.[key] ?? []), ...(nodes[key] ?? [])]
       .sort((a, b) => a.distance - b.distance).slice(0, 5);
+    placeCount += nearby.length;
     showPlaces(id + "-result", nearby, symbol, tone, label, searchRadius, Boolean(details));
   }
   showDirectory(directory);
+  $("places-title").textContent = "সুবিধা ও অবকাঠামো · " + digits.format(placeCount) + "টি পিন";
   const road = details?.road;
   const roadLabel = road?.type === "paved" ? "পাকা রাস্তা" : road?.type === "unpaved" ? "কাঁচা রাস্তা" : "রাস্তার ধরন ম্যাপে উল্লেখ নেই";
   const surfaceNames = { asphalt: "অ্যাসফল্ট", concrete: "কংক্রিট", gravel: "খোয়া", dirt: "মাটি", sand: "বালু" };
@@ -247,6 +250,7 @@ async function inspect(latitude, longitude) {
   $("share-fallback").hidden = true;
   $("lookup-status").textContent = "তথ্য খোঁজা হচ্ছে…";
   $("map-source-date").textContent = "";
+  $("places-title").textContent = "সুবিধা ও অবকাঠামো";
   $("results").hidden = false;
   $("results").setAttribute("aria-busy", "true");
   $("welcome").hidden = true;
