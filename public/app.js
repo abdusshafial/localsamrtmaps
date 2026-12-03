@@ -422,6 +422,7 @@ function setupMap() {
     const point = parsePoint(fields.get("latitude"), fields.get("longitude"));
     $("coordinates-status").textContent = point ? "" : "অক্ষাংশ −৮৫ থেকে ৮৫ এবং দ্রাঘিমাংশ −১৮০ থেকে ১৮০ লিখুন।";
     if (!point) return;
+    $("coordinates-panel").open = false;
     map.setView(point, homeZoom);
     void inspect(...point);
   });
