@@ -147,7 +147,12 @@ a { color: inherit; }
   .brand-icon { width: 37px; height: 37px; border-radius: 11px; }
   .brand strong { font-size: 1.13rem; }
   .brand small { font-size: .75rem; }
-  .location-action { display: none; }
+  .header-tools { gap: 4px; }
+  .location-action { width: 44px; min-width: 44px; padding: 0; }
+  .location-action > span:last-child {
+    position: absolute; width: 1px; height: 1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
   .center-action { padding-inline: 10px; }
   .workspace { height: auto; min-height: 0; grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 12px; }
   .map-panel { grid-row: 1; height: clamp(355px, 56svh, 510px); border-radius: 16px; }
