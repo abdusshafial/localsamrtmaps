@@ -33,6 +33,7 @@ const date = new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: 
 const distance = (meters) => digits.format(meters) + " মিটার";
 let map;
 let resultLayers;
+let placeLayers;
 let selection;
 let activeRequest;
 let toastTimer;
@@ -87,7 +88,7 @@ function showPlaces(id, places, symbol, tone, label, radius, mapAvailable) {
     const detail = facts.join(" · ");
     entry.append(button, element("small", detail));
     list.append(entry);
-    const marker = makeMarker(mapPoint(place.lat, place.lon), symbol, tone, title, resultLayers);
+    const marker = makeMarker(mapPoint(place.lat, place.lon), symbol, tone, title, placeLayers);
     const popup = element("div", "");
     popup.append(element("strong", title), element("p", detail));
     const link = element("a", "OpenStreetMap-এ দেখুন");
@@ -233,6 +234,7 @@ async function inspect(latitude, longitude) {
   const controller = new AbortController();
   activeRequest = controller;
   resultLayers.clearLayers();
+  placeLayers.clearLayers();
   map.closePopup();
   makeMarker(mapPoint(...selection), "pin", "blue", "নির্বাচিত জায়গা", resultLayers);
   const coordinates = digits.format(latitude) + ", " + digits.format(lon);
@@ -455,6 +457,7 @@ function setupMap() {
   $("retry-map").addEventListener("click", () => { tileLoaded = false; tiles.redraw(); });
   tiles.addTo(map);
   resultLayers = L.layerGroup().addTo(map);
+  placeLayers = L.layerGroup().addTo(map);
   map.on("click", ({ latlng }) => { void inspect(latlng.lat, latlng.lng); });
   $("pick-center").addEventListener("click", () => {
     const { lat, lng } = map.getCenter();
@@ -492,6 +495,8 @@ function setupMap() {
   $("result-filter").addEventListener("change", ({ target }) => {
     $("live-section").hidden = target.value === "places";
     $("places-section").hidden = target.value === "live";
+    if (target.value === "live") placeLayers.removeFrom(map);
+    else placeLayers.addTo(map);
   });
   setupReportForm();
   setupSavedPoints();
