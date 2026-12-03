@@ -236,6 +236,9 @@ async function inspect(latitude, longitude) {
   makeMarker(mapPoint(...selection), "pin", "blue", "নির্বাচিত জায়গা", resultLayers);
   const coordinates = digits.format(latitude) + ", " + digits.format(lon);
   $("coordinates").textContent = coordinates;
+  $("coordinates-form").elements.latitude.value = latitude.toFixed(5);
+  $("coordinates-form").elements.longitude.value = lon.toFixed(5);
+  $("coordinates-status").textContent = "";
   $("report-point").textContent = coordinates;
   $("location-share").hidden = false;
   $("share-fallback").hidden = true;
