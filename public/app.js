@@ -416,6 +416,9 @@ function setupMap() {
   });
   setupReportForm();
   $("coordinates-panel").hidden = false;
+  $("coordinates-form").addEventListener("input", () => {
+    $("coordinates-status").textContent = "";
+  });
   $("coordinates-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
