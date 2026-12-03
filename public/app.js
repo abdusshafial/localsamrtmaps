@@ -1,5 +1,5 @@
 import { categories, durations, radii } from "./categories.js";
-import { parsePoint, readSavedPoints, savedPointKey, savedPointLimit } from "./locations.js";
+import { parsePoint, readSavedPoints, savedPointID, savedPointKey, savedPointLimit } from "./locations.js";
 
 const paths = {
   brand: '<path d="M19 10C19 15 12 21 12 21S5 15 5 10a7 7 0 1 1 14 0Z"/><path d="M8.5 10.5h2l1.2-2.5 1.1 4 1.1-1.5h1.6"/>',
@@ -424,8 +424,9 @@ function setupSavedPoints() {
   $("save-point").addEventListener("click", () => {
     if (!selection) return;
     const point = selection.map((value) => Number(value.toFixed(5)));
-    const previous = points.find(({ point: saved }) => saved[0] === point[0] && saved[1] === point[1]);
-    const updated = [{ point, name: previous?.name ?? "" }, ...points.filter((entry) => entry !== previous)]
+    const id = savedPointID(point);
+    const previous = points.find((entry) => savedPointID(entry.point) === id);
+    const updated = [{ point, name: previous?.name ?? "" }, ...points.filter((entry) => savedPointID(entry.point) !== id)]
       .slice(0, savedPointLimit);
     persist(updated, "জায়গাটি সংরক্ষণ হয়েছে।");
   });

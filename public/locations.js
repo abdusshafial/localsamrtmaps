@@ -16,6 +16,12 @@ function savedEntry(value) {
   return { point, name };
 }
 
+export function savedPointID([latitude, longitude]) {
+  const lat = Number(latitude.toFixed(5));
+  const lon = Number(longitude.toFixed(5));
+  return lat + "," + (lon === 180 ? -180 : lon);
+}
+
 export function readSavedPoints(storage) {
   try {
     const values = JSON.parse(storage.getItem(savedPointKey) ?? "[]");
