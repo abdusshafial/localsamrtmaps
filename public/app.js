@@ -203,6 +203,8 @@ async function inspect(latitude, longitude) {
   map.closePopup();
   makeMarker(selection, "pin", "blue", "নির্বাচিত জায়গা", resultLayers);
   $("coordinates").textContent = digits.format(latitude) + ", " + digits.format(lon);
+  $("location-share").hidden = false;
+  $("share-fallback").hidden = true;
   $("lookup-status").textContent = "তথ্য খোঁজা হচ্ছে…";
   $("map-source-date").textContent = "";
   $("results").hidden = false;
@@ -223,6 +225,25 @@ async function inspect(latitude, longitude) {
     $("lookup-status").textContent = "লোকেশনের তথ্য আনা যায়নি";
     $("retry-lookup").hidden = false;
     scheduleLive();
+  }
+}
+
+async function shareLocation() {
+  if (!selection) return;
+  const point = selection;
+  const url = new URL(location.href);
+  url.search = new URLSearchParams({ lat: point[0].toFixed(5), lon: point[1].toFixed(5) });
+  url.hash = "";
+  try {
+    await navigator.clipboard.writeText(url.href);
+    if (point === selection) notify("লোকেশনের লিংক কপি হয়েছে।");
+  } catch {
+    if (point !== selection) return;
+    const input = $("share-url");
+    input.value = url.href;
+    $("share-fallback").hidden = false;
+    input.focus();
+    input.select();
   }
 }
 
@@ -265,6 +286,7 @@ function setupMap() {
     void inspect(lat, lng);
   });
   $("retry-lookup").addEventListener("click", () => { if (selection) void inspect(...selection); });
+  $("share-location").addEventListener("click", shareLocation);
   $("home").addEventListener("click", () => map.setView(home, homeZoom));
   $("zoom-in").addEventListener("click", () => map.zoomIn());
   $("zoom-out").addEventListener("click", () => map.zoomOut());
