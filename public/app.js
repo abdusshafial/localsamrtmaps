@@ -472,7 +472,10 @@ function setupMap() {
     }
   });
   $("share-location").addEventListener("click", shareLocation);
-  $("home").addEventListener("click", () => map.setView(home, homeZoom));
+  $("home").addEventListener("click", () => {
+    map.setView(home, homeZoom);
+    void inspect(...home);
+  });
   $("zoom-in").addEventListener("click", () => map.zoomIn());
   $("zoom-out").addEventListener("click", () => map.zoomOut());
   $("locate").addEventListener("click", () => {
