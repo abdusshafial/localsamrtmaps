@@ -107,7 +107,11 @@ export async function serve(request, db, assets) {
     return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
   }
   const asset = await assets(pathname);
-  if (!asset) return new Response("পৃষ্ঠা পাওয়া যায়নি।", { status: 404 });
+  if (!asset) {
+    return new Response(request.method === "HEAD" ? null : "পৃষ্ঠা পাওয়া যায়নি।", {
+      status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" }
+    });
+  }
   return new Response(request.method === "HEAD" ? null : asset.body, {
     headers: {
       "Content-Type": asset.type,
