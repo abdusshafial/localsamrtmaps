@@ -412,6 +412,16 @@ function setupMap() {
     );
   });
   setupReportForm();
+  $("coordinates-panel").hidden = false;
+  $("coordinates-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const point = parsePoint(fields.get("latitude"), fields.get("longitude"));
+    $("coordinates-status").textContent = point ? "" : "অক্ষাংশ −৮৫ থেকে ৮৫ এবং দ্রাঘিমাংশ −১৮০ থেকে ১৮০ লিখুন।";
+    if (!point) return;
+    map.setView(point, homeZoom);
+    void inspect(...point);
+  });
   if (sharedPoint) void inspect(...sharedPoint);
 }
 

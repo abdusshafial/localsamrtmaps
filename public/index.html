@@ -37,6 +37,19 @@
         <h1 id="feed-title" tabindex="-1">এই জায়গায় কী আছে?</h1>
         <p>ম্যাপে একটি জায়গা বেছে নিন। আশপাশের তথ্য নিজে থেকেই দেখাবে।</p>
       </div>
+      <details class="report-panel" id="coordinates-panel" hidden>
+        <summary>অক্ষাংশ ও দ্রাঘিমাংশ দিয়ে খুঁজুন</summary>
+        <form id="coordinates-form">
+          <fieldset>
+            <div class="report-live-fields">
+              <label>অক্ষাংশ <input name="latitude" inputmode="decimal" required></label>
+              <label>দ্রাঘিমাংশ <input name="longitude" inputmode="decimal" required></label>
+            </div>
+            <button class="button button-secondary" type="submit">লোকেশন দেখুন</button>
+          </fieldset>
+          <p id="coordinates-status" role="status"></p>
+        </form>
+      </details>
       <div class="lookup-heading">
         <div>
           <h2 id="lookup-status" aria-live="polite">জায়গা বেছে নিন</h2>
