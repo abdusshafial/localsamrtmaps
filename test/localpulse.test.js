@@ -89,6 +89,14 @@ test("returns a live report that crosses the antimeridian", async (t) => {
   assert.equal((await unavailable.json()).reportsAvailable, false);
 });
 
+test("deduplicates repeated map records without merging node and way IDs", () => {
+  const point = { lat: 24, lon: 90 };
+  const tags = { amenity: "pharmacy" };
+  const node = { ...point, type: "node", id: 10, tags };
+  const way = { center: point, type: "way", id: 10, tags };
+  assert.equal(findMapDetails(point, [node, node, way]).pharmacy.length, 2);
+});
+
 test("serves the health endpoint and browser modules from the generated Worker", async () => {
   const project = new URL("../", import.meta.url);
   execFileSync(process.execPath, ["build.mjs"], { cwd: project });
