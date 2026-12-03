@@ -22,6 +22,23 @@ export function savedPointID([latitude, longitude]) {
   return lat + "," + (lon === 180 ? -180 : lon);
 }
 
+export function parseSavedBackup(text) {
+  const entries = JSON.parse(text);
+  if (!Array.isArray(entries)) throw new TypeError("Expected a list of places");
+  const places = entries.map(savedEntry);
+  if (places.some((entry) => !entry)) throw new TypeError("Invalid saved coordinates");
+  return places;
+}
+
+export function mergeSavedPoints(current, imported) {
+  const byCoordinates = new Map();
+  for (const entry of [...current, ...imported]) {
+    const id = savedPointID(entry.point);
+    if (!byCoordinates.has(id)) byCoordinates.set(id, entry);
+  }
+  return [...byCoordinates.values()].slice(0, savedPointLimit);
+}
+
 export function readSavedPoints(storage) {
   try {
     const values = JSON.parse(storage.getItem(savedPointKey) ?? "[]");

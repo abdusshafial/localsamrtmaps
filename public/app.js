@@ -1,5 +1,5 @@
 import { categories, durations, radii } from "./categories.js";
-import { parsePoint, readSavedPoints, savedPointID, savedPointKey, savedPointLimit } from "./locations.js";
+import { mergeSavedPoints, parsePoint, parseSavedBackup, readSavedPoints, savedPointID, savedPointKey, savedPointLimit } from "./locations.js";
 
 const paths = {
   brand: '<path d="M19 10C19 15 12 21 12 21S5 15 5 10a7 7 0 1 1 14 0Z"/><path d="M8.5 10.5h2l1.2-2.5 1.1 4 1.1-1.5h1.6"/>',
@@ -476,6 +476,20 @@ function setupSavedPoints() {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  $("import-points").addEventListener("change", async ({ currentTarget }) => {
+    const file = currentTarget.files[0];
+    if (!file) return;
+    currentTarget.disabled = true;
+    try {
+      const imported = parseSavedBackup(await file.text());
+      persist(mergeSavedPoints(points, imported), "ব্যাকআপ থেকে জায়গাগুলো যোগ হয়েছে।");
+    } catch {
+      status.textContent = "ব্যাকআপ ফাইলটি পড়া যায়নি।";
+    } finally {
+      currentTarget.value = "";
+      currentTarget.disabled = false;
+    }
   });
   addEventListener("storage", (event) => {
     if (event.storageArea !== storage || (event.key !== savedPointKey && event.key !== null)) return;
