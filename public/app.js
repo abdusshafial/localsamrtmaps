@@ -79,7 +79,14 @@ function showPlaces(id, places, symbol, tone, label, radius, mapAvailable) {
     entry.append(button, element("small", detail));
     list.append(entry);
     const marker = makeMarker([place.lat, place.lon], symbol, tone, title, resultLayers);
-    const popup = element("div", title + " · " + detail);
+    const popup = element("div", "");
+    popup.append(element("strong", title), element("p", detail));
+    const link = element("a", "OpenStreetMap-এ দেখুন");
+    const lat = place.lat.toFixed(5);
+    const lon = place.lon.toFixed(5);
+    link.href = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`;
+    link.className = "popup-link";
+    popup.append(link);
     marker.bindPopup(popup);
     button.addEventListener("click", () => {
       map.panTo(marker.getLatLng());

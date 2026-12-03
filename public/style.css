@@ -136,7 +136,7 @@ a { color: inherit; }
 .leaflet-popup-content { overflow-wrap: anywhere; }
 .leaflet-popup-content strong { display: block; font-size: 1rem; }
 .leaflet-popup-content p { margin: 4px 0 0; color: var(--muted); font-size: .84rem; }
-.leaflet-popup-content button { margin-top: 9px; }
+.popup-link { display: inline-block; margin-top: 9px; }
 .leaflet-container .leaflet-control-attribution { font-family: system-ui, sans-serif; font-size: 11px; background: #fffffff0; }
 .toast {
   position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
