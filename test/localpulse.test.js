@@ -174,6 +174,32 @@ test("prefers the complete mirror and preserves partial results if both mirrors 
   assert.equal(mock.mock.calls.filter(({ arguments: args }) => args[0].includes("overpass-api.de")).length, 2);
 });
 
+test("explicit retries refresh partial maps and share requests already in progress", async (t) => {
+  let complete = false;
+  let overpassCalls = 0;
+  const point = { lat: 23.3, lon: 90 };
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.includes("open-meteo")) return new Response(null, { status: 503 });
+    overpassCalls++;
+    const elements = [{ ...point, tags: { amenity: "pharmacy" } }];
+    if (complete) return Response.json({ elements });
+    return Response.json({ elements, remark: "Partial results" });
+  });
+  const db = connect(t);
+  const get = async (retry = false) => {
+    const suffix = retry ? "&retry=1" : "";
+    const response = await serve(new Request(origin + "/api/location?lat=23.3&lon=90" + suffix), db);
+    return (await response.json()).map.source;
+  };
+  assert.equal(await get(), "partial");
+  assert.equal(await get(), "partial");
+  assert.equal(overpassCalls, 2);
+  complete = true;
+  assert.deepEqual(await Promise.all([get(true), get(true)]), ["live", "live"]);
+  assert.equal(await get(true), "live");
+  assert.equal(overpassCalls, 3);
+});
+
 test("uses the bundled Madhyapara map when requests fail", async (t) => {
   t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
   const response = await serve(new Request(origin + "/api/location?lat=25.55009&lon=89.06561"), connect(t));

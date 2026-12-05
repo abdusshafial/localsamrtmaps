@@ -136,18 +136,25 @@ function snapshotFallback(origin) {
   return { ...findMapDetails(origin, elements), source: "snapshot", snapshotDate };
 }
 
-async function mapDetails(origin) {
+async function mapDetails(origin, retry) {
   const key = origin.lat + "," + origin.lon;
   const prior = mapCache.get(key);
-  if (prior && prior.expires > Date.now()) return prior.result;
+  if (prior && prior.expires > Date.now() && (!retry || !prior.source || prior.source === "live")) {
+    return prior.result;
+  }
+  mapCache.delete(key);
   if (mapCache.size >= 64) mapCache.delete(mapCache.keys().next().value);
   const entry = { expires: Date.now() + 300000, result: requestMapData(origin, snapshotFallback(origin)) };
   mapCache.set(key, entry);
   const result = await entry.result;
   if (mapCache.get(key) === entry) {
-    if (!result) mapCache.delete(key);
-    else if (result.source === "snapshot") entry.expires = Date.now() + 60000;
-    else if (result.source === "partial") entry.expires = Date.now() + 15000;
+    if (!result) {
+      mapCache.delete(key);
+    } else {
+      entry.source = result.source;
+      if (result.source === "snapshot") entry.expires = Date.now() + 60000;
+      else if (result.source === "partial") entry.expires = Date.now() + 15000;
+    }
   }
   return result;
 }
@@ -245,7 +252,7 @@ export async function lookupLocation(request, db, liveOnly = false) {
   const [lat, lon] = normalizePoint(...point);
   const origin = { lat, lon };
   const [map, reports, weather] = await Promise.all([
-    liveOnly ? null : mapDetails(origin),
+    liveOnly ? null : mapDetails(origin, params.get("retry") === "1"),
     nearbyReports(origin, db, liveOnly).catch(() => null),
     weatherEstimate(origin)
   ]);

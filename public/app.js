@@ -218,7 +218,7 @@ function showDetails({ map: details, live, nodes, directory, searchRadius, roadR
   }
 }
 
-async function inspect(rawLatitude, rawLongitude) {
+async function inspect(rawLatitude, rawLongitude, retry = false) {
   if (Math.abs(rawLatitude) > 85) return notify("৮৫ ডিগ্রি অক্ষাংশের ভেতরে লোকেশন বেছে নিন।");
   const point = normalizePoint(rawLatitude, rawLongitude);
   const [latitude, lon] = point;
@@ -262,6 +262,7 @@ async function inspect(rawLatitude, rawLongitude) {
   for (const id of resultIds) $(id + "-result").textContent = "তথ্য খোঁজা হচ্ছে…";
   try {
     const params = new URLSearchParams({ lat: latitude.toFixed(5), lon: lon.toFixed(5) });
+    if (retry) params.set("retry", "1");
     const response = await fetch("/api/location?" + params, {
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(16000)])
     });
@@ -555,7 +556,7 @@ function setupMap() {
     const { lat, lng } = map.getCenter();
     void inspect(lat, lng);
   });
-  $("retry-lookup").addEventListener("click", () => { if (selection) void inspect(...selection); });
+  $("retry-lookup").addEventListener("click", () => { if (selection) void inspect(...selection, true); });
   $("copy-coordinates").addEventListener("click", () => {
     void copyLocationValue((point) => point.map((value) => value.toFixed(5)).join(", "),
       "অক্ষাংশ ও দ্রাঘিমাংশ কপি করুন", "স্থানাঙ্ক কপি হয়েছে।");
