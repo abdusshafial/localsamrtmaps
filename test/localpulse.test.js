@@ -104,6 +104,26 @@ test("returns a live report that crosses the antimeridian", async (t) => {
   assert.equal((await unavailable.json()).reportsAvailable, false);
 });
 
+test("finds the newest covering alert beyond the old limit of 200 nearby reports", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+  const db = connect(t);
+  const now = Date.now();
+  const insert = (id, category, latitude, note, createdAt, expiresAt) =>
+    db.run(`INSERT INTO reports (id, category, latitude, longitude, radius, note, created_at, expires_at)
+      VALUES (?, ?, ?, 88, 0, ?, ?, ?)`, id, category, latitude, note, createdAt, expiresAt);
+
+  insert("older", "power", 22, "Older alert", now - 4000, now + 60000);
+  insert("covering", "power", 22.0008, "Covers the lookup", now - 3000, now + 60000);
+  for (let i = 0; i < 205; i++) {
+    insert("place-" + i, "atm", 22, "", now - 2000 + i, null);
+    insert("out-of-range-" + i, "power", 22.001, "", now - 2000 + i, now + 60000);
+  }
+  const full = await serve(new Request(origin + "/api/location?lat=22&lon=88"), db);
+  const live = await serve(new Request(origin + "/api/location/live?lat=22&lon=88"), db);
+  assert.equal((await full.json()).live.alerts.power.note, "Covers the lookup");
+  assert.equal((await live.json()).alerts.power.note, "Covers the lookup");
+});
+
 test("deduplicates repeated map records without merging node and way IDs", () => {
   const point = { lat: 24, lon: 90 };
   const tags = { amenity: "pharmacy" };

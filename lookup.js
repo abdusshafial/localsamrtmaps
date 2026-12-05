@@ -152,7 +152,7 @@ async function mapDetails(origin) {
   return result;
 }
 
-const reportTypes = new Set(["power", "flood", "network"]);
+const reportTypes = ["power", "flood", "network"];
 const nodeTypes = { pharmacy: "pharmacy", toilet: "toilets", ev: "ev", atm: "atm", road: "damage" };
 
 async function nearbyReports(origin, db, liveOnly) {
@@ -163,27 +163,39 @@ async function nearbyReports(origin, db, liveOnly) {
   const east = origin.lon + lonDelta;
   const wraps = west <= -180 || east >= 180;
   const longitudeFilter = wraps ? "(longitude >= ? OR longitude <= ?)" : "longitude BETWEEN ? AND ?";
-  const rows = await db.all(
-    "SELECT category, latitude, longitude, radius, place, note, created_at AS createdAt, expires_at AS expiresAt " +
-    "FROM reports WHERE " + (liveOnly ? "expires_at > ?" : "(expires_at IS NULL OR expires_at > ?)") +
-    " AND latitude BETWEEN ? AND ? AND " + longitudeFilter + " ORDER BY created_at DESC LIMIT 200",
-    time, origin.lat - latDelta, origin.lat + latDelta, west <= -180 ? west + 360 : west, east >= 180 ? east - 360 : east
-  );
+  const bounds = [origin.lat - latDelta, origin.lat + latDelta,
+    west <= -180 ? west + 360 : west, east >= 180 ? east - 360 : east];
+  const withinBounds = "latitude BETWEEN ? AND ? AND " + longitudeFilter;
+  const alertsQuery = `WITH candidates AS (
+    SELECT id, category, note, created_at, expires_at,
+      MIN(ABS(longitude - ?), 360 - ABS(longitude - ?)) * ? AS x,
+      (latitude - ?) * ? AS y,
+      CASE WHEN radius = 0 THEN 100 ELSE radius END AS reach
+    FROM reports WHERE expires_at > ? AND category IN (?, ?, ?) AND ${withinBounds}
+  ), ranked AS (
+    SELECT category, note, created_at, expires_at,
+      ROW_NUMBER() OVER (PARTITION BY category ORDER BY created_at DESC, id DESC) AS rank
+    FROM candidates WHERE x * x + y * y <= reach * reach
+  )
+  SELECT category, note, created_at AS createdAt, expires_at AS expiresAt FROM ranked WHERE rank = 1`;
+  const [alertRows, placeRows] = await Promise.all([
+    db.all(alertsQuery, origin.lon, origin.lon, metersPerLongitudeDegree(origin.lat), origin.lat, metersPerDegree,
+      time, ...reportTypes, ...bounds),
+    liveOnly ? [] : db.all(`SELECT category, latitude, longitude, place, note
+      FROM reports WHERE expires_at IS NULL AND ${withinBounds} ORDER BY created_at DESC LIMIT 200`, ...bounds)
+  ]);
   const alerts = { power: null, flood: null, network: null };
+  for (const { category, createdAt, expiresAt, note } of alertRows) {
+    alerts[category] = { at: createdAt, expiresAt, note };
+  }
   const nodes = { pharmacy: [], toilets: [], ev: [], atm: [], damage: [] };
-  for (const row of rows) {
+  for (const row of placeRows) {
     const point = { lat: row.latitude, lon: row.longitude };
     const distance = Math.hypot(...pointOffset(origin, point));
-    if (row.expiresAt !== null) {
-      if (row.expiresAt > time && reportTypes.has(row.category) &&
-          !alerts[row.category] && distance <= (row.radius || 100)) {
-        alerts[row.category] = { at: row.createdAt, expiresAt: row.expiresAt, note: row.note };
-      }
-    } else if (!liveOnly && Object.hasOwn(nodeTypes, row.category) && distance <= searchRadius) {
-      nodes[nodeTypes[row.category]].push({
-        ...point, name: row.place, distance: Math.round(distance), note: row.note, source: "report"
-      });
-    }
+    if (!Object.hasOwn(nodeTypes, row.category) || distance > searchRadius) continue;
+    nodes[nodeTypes[row.category]].push({
+      ...point, name: row.place, distance: Math.round(distance), note: row.note, source: "report"
+    });
   }
   return { alerts, nodes };
 }
