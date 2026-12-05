@@ -97,6 +97,18 @@ test("deduplicates repeated map records without merging node and way IDs", () =>
   assert.equal(findMapDetails(point, [node, node, way]).pharmacy.length, 2);
 });
 
+test("uses each representation of a way returned with both center and geometry", () => {
+  const point = { lat: 24, lon: 90 };
+  const way = { type: "way", id: 25, tags: { amenity: "toilets", highway: "pedestrian", surface: "paved" } };
+  const center = { ...way, center: point };
+  const geometry = { ...way, geometry: [point, { lat: 24, lon: 90.001 }] };
+  for (const elements of [[center, geometry, center], [geometry, center, geometry]]) {
+    const details = findMapDetails(point, elements);
+    assert.equal(details.toilets.length, 1);
+    assert.equal(details.road?.type, "paved");
+  }
+});
+
 test("prefers the complete mirror and preserves partial results if both mirrors fail", async (t) => {
   const mock = t.mock.method(globalThis, "fetch", async (url) => {
     if (url.includes("open-meteo")) return new Response(null, { status: 503 });

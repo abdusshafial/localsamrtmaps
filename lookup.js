@@ -33,26 +33,27 @@ export function findMapDetails(origin, elements) {
   const places = { pharmacy: [], toilets: [], ev: [], atm: [], damage: [] };
   let road = null;
   let roadDistance = Infinity;
-  const seen = new Set();
+  const seenPlaces = new Set();
+  const seenRoads = new Set();
   for (const item of elements) {
     if (!item || typeof item !== "object") continue;
     const identity = item.type && Number.isSafeInteger(item.id) ? item.type + "/" + item.id : null;
-    if (identity && seen.has(identity)) continue;
-    if (identity) seen.add(identity);
     const tags = item.tags ?? {};
     const key = tags.amenity === "charging_station" ? "ev" : tags.atm === "yes" ? "atm" : tags.amenity;
-    if (key && Object.hasOwn(places, key) && !restrictedAccess.has(tags.access)) {
-      const point = item.center ?? item;
-      if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon)) continue;
+    const point = item.center ?? item;
+    if (key && Object.hasOwn(places, key) && !seenPlaces.has(identity) && !restrictedAccess.has(tags.access) &&
+        Number.isFinite(point.lat) && Number.isFinite(point.lon)) {
       const distance = Math.hypot(...pointOffset(origin, point));
-      if (distance > searchRadius) continue;
-      places[key].push({
-        lat: point.lat, lon: point.lon, distance: Math.round(distance),
-        name: tags["name:bn"] ?? tags.name ?? "", access: tags.access ?? null,
-        open24: typeof tags.opening_hours === "string" && tags.opening_hours.trim() === "24/7"
-      });
+      if (distance <= searchRadius) {
+        if (identity) seenPlaces.add(identity);
+        places[key].push({
+          lat: point.lat, lon: point.lon, distance: Math.round(distance),
+          name: tags["name:bn"] ?? tags.name ?? "", access: tags.access ?? null,
+          open24: typeof tags.opening_hours === "string" && tags.opening_hours.trim() === "24/7"
+        });
+      }
     }
-    if (!tags.highway || retiredRoads.has(tags.highway) || !Array.isArray(item.geometry)) continue;
+    if (!tags.highway || retiredRoads.has(tags.highway) || !Array.isArray(item.geometry) || seenRoads.has(identity)) continue;
     const positions = item.geometry.map((point) =>
       Number.isFinite(point?.lat) && Number.isFinite(point?.lon) ? pointOffset(origin, point) : null
     );
@@ -80,6 +81,7 @@ export function findMapDetails(origin, elements) {
         type: paved.has(surface) ? "paved" : unpaved.has(surface) ? "unpaved" : "unknown"
       };
     }
+    if (identity && closestSegment) seenRoads.add(identity);
     if (closestSegment && closestDistance <= searchRadius && tags.smoothness === "impassable") {
       places.damage.push({ ...closestSegment, name: tags["name:bn"] ?? tags.name ?? "",
         distance: Math.round(closestDistance), obstacle: tags.bridge && tags.bridge !== "no" ? "bridge" : "road" });
