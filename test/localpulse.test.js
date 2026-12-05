@@ -251,6 +251,7 @@ test("serves the health endpoint and browser modules from the generated Worker",
   assert.match(html, /id="export-points"/);
   assert.match(html, /id="import-points"/);
   assert.match(html, /id="result-filter"/);
+  assert.match(html, /id="share-value" type="text" readonly/);
   const locations = await get("/locations.js");
   assert.equal(locations.status, 200);
   assert.match(await locations.text(), /export function parsePoint/);

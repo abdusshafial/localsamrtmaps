@@ -367,17 +367,19 @@ function locationLink(point) {
   return url;
 }
 
-async function shareLocation() {
-  if (!selection) return;
+async function copyLocationValue(valueForPoint, label, confirmation) {
   const point = selection;
-  const url = locationLink(point);
+  if (!point) return;
+  const value = valueForPoint(point);
+  $("share-fallback").hidden = true;
   try {
-    await navigator.clipboard.writeText(url.href);
-    if (point === selection) notify("লোকেশনের লিংক কপি হয়েছে।");
+    await navigator.clipboard.writeText(value);
+    if (point === selection) notify(confirmation);
   } catch {
     if (point !== selection) return;
-    const input = $("share-url");
-    input.value = url.href;
+    const input = $("share-value");
+    $("share-fallback-label").textContent = label;
+    input.value = value;
     $("share-fallback").hidden = false;
     input.focus();
     input.select();
@@ -552,17 +554,13 @@ function setupMap() {
     void inspect(lat, lng);
   });
   $("retry-lookup").addEventListener("click", () => { if (selection) void inspect(...selection); });
-  $("copy-coordinates").addEventListener("click", async () => {
-    const point = selection;
-    if (!point) return;
-    try {
-      await navigator.clipboard.writeText(point.map((value) => value.toFixed(5)).join(", "));
-      if (selection === point) notify("স্থানাঙ্ক কপি হয়েছে।");
-    } catch {
-      if (selection === point) notify("কপি করা যায়নি। স্থানাঙ্ক দেখতে খোঁজার ফর্ম খুলুন।");
-    }
+  $("copy-coordinates").addEventListener("click", () => {
+    void copyLocationValue((point) => point.map((value) => value.toFixed(5)).join(", "),
+      "অক্ষাংশ ও দ্রাঘিমাংশ কপি করুন", "স্থানাঙ্ক কপি হয়েছে।");
   });
-  $("share-location").addEventListener("click", shareLocation);
+  $("share-location").addEventListener("click", () => {
+    void copyLocationValue((point) => locationLink(point).href, "লোকেশনের লিংক কপি করুন", "লোকেশনের লিংক কপি হয়েছে।");
+  });
   $("home").addEventListener("click", () => {
     map.setView(home, homeZoom);
     void inspect(...home);
