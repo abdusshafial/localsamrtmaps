@@ -32,6 +32,17 @@ test("loads only valid coordinates and respects the saved-place limit", () => {
   assert.deepEqual(points.at(-1), { point: [19, -19], name: "" });
 });
 
+test("keeps unique legacy bookmarks and preserves the first saved name", () => {
+  const entries = [
+    { point: [25, 180], name: "First" },
+    ...Array.from({ length: 20 }, () => ({ point: [25, -180], name: "Duplicate" })),
+    [26, 89]
+  ];
+  assert.deepEqual(readSavedPoints({ getItem: () => JSON.stringify(entries) }), [
+    { point: [25, 180], name: "First" }, { point: [26, 89], name: "" }
+  ]);
+});
+
 test("recovers both legacy and named saved places", () => {
   const entries = [[25, 89], { point: [24, 90], name: " মধ্যপাড়া " }, { point: [0, 0], name: 123 }];
   const points = readSavedPoints({ getItem: () => JSON.stringify(entries) });

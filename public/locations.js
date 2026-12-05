@@ -54,7 +54,7 @@ export function savePoint(current, point, name) {
 export function readSavedPoints(storage) {
   try {
     const values = JSON.parse(storage.getItem(savedPointKey) ?? "[]");
-    return Array.isArray(values) ? values.map(savedEntry).filter(Boolean).slice(0, savedPointLimit) : [];
+    return Array.isArray(values) ? mergeSavedPoints([], values.map(savedEntry).filter(Boolean)) : [];
   } catch {
     return [];
   }
