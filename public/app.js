@@ -161,7 +161,7 @@ function scheduleLive() {
 
 async function refreshLive() {
   const point = selection;
-  if (!point || document.hidden || liveRequest) return;
+  if (!point || document.hidden || activeRequest || liveRequest) return;
   const controller = new AbortController();
   liveRequest = controller;
   renderLive();
@@ -192,7 +192,6 @@ function showDetails({ map: details, live, nodes, directory, searchRadius, roadR
     }).addTo(resultLayers).bringToBack();
   }
   renderLive();
-  scheduleLive();
   let placeCount = 0;
   for (const [key, [id, symbol, tone, label]] of Object.entries(spotTypes)) {
     const nearby = [...(details?.[key] ?? []), ...(nodes[key] ?? [])]
@@ -274,9 +273,12 @@ async function inspect(rawLatitude, rawLongitude) {
     for (const id of resultIds) $(id + "-result").textContent = "তথ্য পাওয়া যায়নি।";
     $("lookup-status").textContent = "লোকেশনের তথ্য আনা যায়নি";
     $("retry-lookup").hidden = false;
-    scheduleLive();
   } finally {
-    if (!controller.signal.aborted) $("results").setAttribute("aria-busy", "false");
+    if (activeRequest === controller) {
+      activeRequest = undefined;
+      $("results").setAttribute("aria-busy", "false");
+      scheduleLive();
+    }
   }
 }
 
@@ -623,7 +625,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     liveRequest?.abort();
     liveRequest = undefined;
-  } else if (liveData || !$("retry-lookup").hidden) {
+  } else {
     void refreshLive();
   }
 });
