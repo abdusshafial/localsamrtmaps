@@ -15,10 +15,12 @@ const restrictedAccess = new Set(["private", "no"]);
 const paved = new Set(["paved", "asphalt", "concrete", "concrete:lanes", "concrete:plates", "paving_stones", "sett", "cobblestone", "unhewn_cobblestone", "chipseal", "bricks"]);
 const unpaved = new Set(["unpaved", "compacted", "fine_gravel", "gravel", "pebblestone", "ground", "dirt", "earth", "mud", "sand", "grass", "clay", "laterite"]);
 
+const longitudeDelta = (from, to) => ((to - from + 540) % 360) - 180;
+const metersPerLongitudeDegree = (latitude) => Math.cos(latitude * Math.PI / 180) * metersPerDegree;
+
 function pointOffset(origin, point) {
-  const scale = Math.cos(origin.lat * Math.PI / 180) * metersPerDegree;
-  const longitudeDelta = ((point.lon - origin.lon + 540) % 360) - 180;
-  return [longitudeDelta * scale, (point.lat - origin.lat) * metersPerDegree];
+  return [longitudeDelta(origin.lon, point.lon) * metersPerLongitudeDegree(origin.lat),
+    (point.lat - origin.lat) * metersPerDegree];
 }
 
 function segmentProjection([ax, ay], [bx, by]) {
@@ -59,14 +61,20 @@ export function findMapDetails(origin, elements) {
     );
     let closestSegment = null;
     let closestDistance = Infinity;
+    const scale = metersPerLongitudeDegree(origin.lat);
+    const worldWidth = 360 * scale;
     for (let i = 1; i < positions.length; i++) {
       if (!positions[i - 1] || !positions[i]) continue;
-      const { distance, progress } = segmentProjection(positions[i - 1], positions[i]);
+      const from = item.geometry[i - 1];
+      const to = item.geometry[i];
+      const lonDelta = longitudeDelta(from.lon, to.lon);
+      const [ax, ay] = positions[i - 1];
+      const bx = ax + lonDelta * scale;
+      // Keep the segment continuous, then use the world copy nearest the lookup.
+      const shift = Math.round((ax + bx) / (2 * worldWidth)) * worldWidth;
+      const { distance, progress } = segmentProjection([ax - shift, ay], [bx - shift, positions[i][1]]);
       if (distance < closestDistance) {
         closestDistance = distance;
-        const from = item.geometry[i - 1];
-        const to = item.geometry[i];
-        const lonDelta = ((to.lon - from.lon + 540) % 360) - 180;
         closestSegment = {
           lat: from.lat + progress * (to.lat - from.lat),
           lon: ((from.lon + progress * lonDelta + 540) % 360) - 180

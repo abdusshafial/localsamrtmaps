@@ -72,6 +72,21 @@ test("recognizes a paved road and ignores incomplete or restricted map features"
   assert.equal(details.road.distance, 44);
 });
 
+test("locates a road across the date line only when the selected point is nearby", () => {
+  const road = {
+    tags: { highway: "primary", smoothness: "impassable", name: "Date line" },
+    geometry: [{ lat: 0, lon: 179.999 }, { lat: 0, lon: -179.999 }]
+  };
+  for (const lon of [180, -180]) {
+    const details = findMapDetails({ lat: 0, lon }, [road]);
+    assert.equal(details.road?.distance, 0);
+    assert.equal(details.damage[0]?.lon, -180);
+  }
+  const distant = findMapDetails({ lat: 0, lon: 0 }, [road]);
+  assert.equal(distant.road, null);
+  assert.deepEqual(distant.damage, []);
+});
+
 test("returns a live report that crosses the antimeridian", async (t) => {
   t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
   const db = connect(t);
