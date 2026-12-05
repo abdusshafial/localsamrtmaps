@@ -1,5 +1,5 @@
 import { categories, durations, radii } from "./categories.js";
-import { mergeSavedPoints, parsePoint, parseSavedBackup, readSavedPoints, savedPointID, savedPointKey, savedPointLimit } from "./locations.js";
+import { mergeSavedPoints, normalizePoint, parsePoint, parseSavedBackup, readSavedPoints, savedPointID, savedPointKey, savedPointLimit } from "./locations.js";
 
 const paths = {
   brand: '<path d="M19 10C19 15 12 21 12 21S5 15 5 10a7 7 0 1 1 14 0Z"/><path d="M8.5 10.5h2l1.2-2.5 1.1 4 1.1-1.5h1.6"/>',
@@ -219,11 +219,12 @@ function showDetails({ map: details, live, nodes, directory, searchRadius, roadR
   }
 }
 
-async function inspect(latitude, longitude) {
-  if (Math.abs(latitude) > 85) return notify("৮৫ ডিগ্রি অক্ষাংশের ভেতরে লোকেশন বেছে নিন।");
-  const lon = ((longitude + 180) % 360 + 360) % 360 - 180;
-  const changed = !selection || selection[0] !== latitude || selection[1] !== lon;
-  selection = [latitude, lon];
+async function inspect(rawLatitude, rawLongitude) {
+  if (Math.abs(rawLatitude) > 85) return notify("৮৫ ডিগ্রি অক্ষাংশের ভেতরে লোকেশন বেছে নিন।");
+  const point = normalizePoint(rawLatitude, rawLongitude);
+  const [latitude, lon] = point;
+  const changed = selection?.[0] !== latitude || selection[1] !== lon;
+  if (changed) selection = point;
   $("save-point").disabled = false;
   $("save-point-name").disabled = false;
   if (changed) $("save-point-name").value = "";
@@ -316,7 +317,7 @@ function setupReportForm() {
     const live = categories[category].type === "live";
     const report = {
       category,
-      latitude: Number(latitude.toFixed(5)), longitude: Number(longitude.toFixed(5)),
+      latitude, longitude,
       radius: live ? Number(fields.get("radius")) : 0,
       place: fields.get("place").trim(), note: fields.get("note").trim(),
       duration: live ? Number(fields.get("duration")) : null
@@ -360,7 +361,8 @@ function setupReportForm() {
 
 function locationLink(point) {
   const url = new URL(location.href);
-  url.search = new URLSearchParams({ lat: point[0].toFixed(5), lon: point[1].toFixed(5) });
+  const [latitude, longitude] = normalizePoint(...point);
+  url.search = new URLSearchParams({ lat: latitude.toFixed(5), lon: longitude.toFixed(5) });
   url.hash = "";
   return url;
 }
@@ -457,7 +459,7 @@ function setupSavedPoints() {
   $("save-point-form").addEventListener("submit", (event) => {
     event.preventDefault();
     if (!selection) return;
-    const point = selection.map((value) => Number(value.toFixed(5)));
+    const point = selection;
     const id = savedPointID(point);
     const previous = points.find((entry) => savedPointID(entry.point) === id);
     const nameField = $("save-point-name");
@@ -571,7 +573,7 @@ function setupMap() {
         control.disabled = false;
         map.setView([coords.latitude, coords.longitude], 16);
         void inspect(coords.latitude, coords.longitude);
-        if (selection?.[0] === coords.latitude && Number.isFinite(coords.accuracy) && coords.accuracy > 0) {
+        if (Math.abs(coords.latitude) <= 85 && Number.isFinite(coords.accuracy) && coords.accuracy > 0) {
           L.circle(mapPoint(...selection), {
             radius: coords.accuracy, color: "#176445", weight: 1, fillOpacity: 0.12, interactive: false
           }).addTo(resultLayers).bringToBack();

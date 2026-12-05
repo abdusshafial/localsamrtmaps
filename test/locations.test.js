@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mergeSavedPoints, parsePoint, parseSavedBackup, readSavedPoints, savedPointID, savedPointKey } from "../public/locations.js";
+import { mergeSavedPoints, normalizePoint, parsePoint, parseSavedBackup, readSavedPoints, savedPointID, savedPointKey } from "../public/locations.js";
 
 test("parses signed decimals in ASCII and Bengali", () => {
   assert.deepEqual(parsePoint(" 25.55009 ", "+89.06561"), [25.55009, 89.06561]);
@@ -38,6 +38,13 @@ test("recovers both legacy and named saved places", () => {
   assert.deepEqual(points, [
     { point: [25, 89], name: "" }, { point: [24, 90], name: "মধ্যপাড়া" }, { point: [0, 0], name: "" }
   ]);
+});
+
+test("normalizes rounded coordinates and wrapped map clicks", () => {
+  assert.deepEqual(normalizePoint(25.550094, 89.065614), [25.55009, 89.06561]);
+  assert.deepEqual(normalizePoint(-0.000001, 179.999999), [0, -180]);
+  assert.deepEqual(normalizePoint(25, 449.06561), [25, 89.06561]);
+  assert.deepEqual(normalizePoint(25, -539.999999), [25, -180]);
 });
 
 test("identifies the same saved place at either date-line longitude", () => {

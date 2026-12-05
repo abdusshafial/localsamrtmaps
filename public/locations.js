@@ -16,10 +16,14 @@ function savedEntry(value) {
   return { point, name };
 }
 
-export function savedPointID([latitude, longitude]) {
-  const lat = Number(latitude.toFixed(5));
-  const lon = Number(longitude.toFixed(5));
-  return lat + "," + (lon === 180 ? -180 : lon);
+export function normalizePoint(latitude, longitude) {
+  const wrapped = Math.abs(longitude) <= 180 ? longitude : ((longitude % 360 + 540) % 360) - 180;
+  const lon = Number(wrapped.toFixed(5));
+  return [Number(latitude.toFixed(5)) || 0, lon === 180 ? -180 : lon || 0];
+}
+
+export function savedPointID(point) {
+  return normalizePoint(...point).join(",");
 }
 
 export function parseSavedBackup(text) {

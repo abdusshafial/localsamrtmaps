@@ -1,5 +1,5 @@
 import localSnapshot from "./data/madhyapara-osm.json" with { type: "json" };
-import { parsePoint } from "./public/locations.js";
+import { normalizePoint, parsePoint } from "./public/locations.js";
 
 const searchRadius = 1500;
 const roadRadius = 75;
@@ -219,9 +219,8 @@ export async function lookupLocation(request, db, liveOnly = false) {
     return Response.json({ error: "ম্যাপে সঠিক লোকেশন বেছে নিন।" }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
 
-  const [lat, lon] = point;
-  const roundedLongitude = Number(lon.toFixed(5));
-  const origin = { lat: Number(lat.toFixed(5)), lon: roundedLongitude === 180 ? -180 : roundedLongitude };
+  const [lat, lon] = normalizePoint(...point);
+  const origin = { lat, lon };
   const [map, reports, weather] = await Promise.all([
     liveOnly ? null : mapDetails(origin),
     nearbyReports(origin, db, liveOnly).catch(() => null),
