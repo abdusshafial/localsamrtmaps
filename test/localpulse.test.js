@@ -134,11 +134,19 @@ test("omits weather with an invalid accumulation interval", async (t) => {
 });
 
 test("prevents caching location validation errors", async () => {
-  for (const query of ["?lat=25", "?lat=86&lon=89", "?lat=25&lon=-181"]) {
+  for (const query of ["?lat=25", "?lat=86&lon=89", "?lat=25&lon=-181", "?lat=0x19&lon=89"]) {
     const response = await serve(new Request(origin + "/api/location" + query), {});
     assert.equal(response.status, 400);
     assert.equal(response.headers.get("Cache-Control"), "no-store");
   }
+});
+
+test("accepts Bengali coordinates on the location API", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+  const query = new URLSearchParams({ lat: "২৫.৫৫০০৯", lon: "৮৯.০৬৫৬১" });
+  const response = await serve(new Request(origin + "/api/location?" + query), connect(t));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).map.source, "snapshot");
 });
 
 test("keeps expired alerts out of the active report feed", async (t) => {
@@ -174,6 +182,7 @@ test("serves the health endpoint and browser modules from the generated Worker",
   const { default: worker } = await import("../dist/server/index.js");
   const get = async (path, method = "GET") => worker.fetch(new Request(origin + path, { method }), {});
   assert.deepEqual(await (await get("/api/health")).json(), { status: "ok" });
+  assert.equal((await get("/api/location?lat=0x19&lon=89")).status, 400);
   const page = await get("/");
   assert.equal(page.status, 200);
   const html = await page.text();

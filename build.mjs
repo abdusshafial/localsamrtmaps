@@ -2,8 +2,9 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { publicFiles } from "./assets.mjs";
 
 const output = new URL("./dist/server/", import.meta.url);
-const [categoryModule, lookupModule, snapshotModule, apiModule, assetEntries] = await Promise.all([
+const [categoryModule, locationsModule, lookupModule, snapshotModule, apiModule, assetEntries] = await Promise.all([
   readFile(new URL("./public/categories.js", import.meta.url), "utf8"),
+  readFile(new URL("./public/locations.js", import.meta.url), "utf8"),
   readFile(new URL("./lookup.js", import.meta.url), "utf8"),
   readFile(new URL("./data/madhyapara-osm.json", import.meta.url), "utf8"),
   readFile(new URL("./api.js", import.meta.url), "utf8"),
@@ -14,6 +15,7 @@ const [categoryModule, lookupModule, snapshotModule, apiModule, assetEntries] = 
 ]);
 
 const worker = `${categoryModule}
+${locationsModule}
 const localSnapshot = ${snapshotModule.trim()};
 ${lookupModule.replace(/^import .*\r?\n/gm, "")}
 ${apiModule.replace(/^import .*\r?\n/gm, "")}

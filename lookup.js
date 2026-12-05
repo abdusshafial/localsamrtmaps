@@ -1,4 +1,5 @@
 import localSnapshot from "./data/madhyapara-osm.json" with { type: "json" };
+import { parsePoint } from "./public/locations.js";
 
 const searchRadius = 1500;
 const roadRadius = 75;
@@ -213,13 +214,12 @@ const localPharmacy = {
 export async function lookupLocation(request, db, liveOnly = false) {
   if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
   const params = new URL(request.url).searchParams;
-  const lat = Number(params.get("lat"));
-  const lon = Number(params.get("lon"));
-  if (!params.get("lat")?.trim() || !params.get("lon")?.trim() || !Number.isFinite(lat) ||
-      !Number.isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) {
+  const point = parsePoint(params.get("lat"), params.get("lon"));
+  if (!point) {
     return Response.json({ error: "ম্যাপে সঠিক লোকেশন বেছে নিন।" }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
 
+  const [lat, lon] = point;
   const roundedLongitude = Number(lon.toFixed(5));
   const origin = { lat: Number(lat.toFixed(5)), lon: roundedLongitude === 180 ? -180 : roundedLongitude };
   const [map, reports, weather] = await Promise.all([
