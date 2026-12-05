@@ -112,6 +112,17 @@ test("deduplicates repeated map records without merging node and way IDs", () =>
   assert.equal(findMapDetails(point, [node, node, way]).pharmacy.length, 2);
 });
 
+test("chooses the five nearest amenities even when displayed distances match", () => {
+  const point = { lat: 0, lon: 0 };
+  const elements = Array.from({ length: 6 }, (_, i) => ({
+    lat: 0, lon: (10.3 - i * 0.1) / 111195,
+    tags: { amenity: "atm", name: String(i) }
+  }));
+  const { atm } = findMapDetails(point, elements);
+  assert.deepEqual(atm.map(({ name }) => name), ["5", "4", "3", "2", "1"]);
+  assert.ok(atm.every(({ distance }) => distance === 10));
+});
+
 test("uses each representation of a way returned with both center and geometry", () => {
   const point = { lat: 24, lon: 90 };
   const way = { type: "way", id: 25, tags: { amenity: "toilets", highway: "pedestrian", surface: "paved" } };

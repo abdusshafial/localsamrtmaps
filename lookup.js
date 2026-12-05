@@ -49,7 +49,7 @@ export function findMapDetails(origin, elements) {
       if (distance <= searchRadius) {
         if (identity) seenPlaces.add(identity);
         places[key].push({
-          lat: point.lat, lon: point.lon, distance: Math.round(distance),
+          lat: point.lat, lon: point.lon, distance,
           name: tags["name:bn"] ?? tags.name ?? "", access: tags.access ?? null,
           open24: typeof tags.opening_hours === "string" && tags.opening_hours.trim() === "24/7"
         });
@@ -92,11 +92,12 @@ export function findMapDetails(origin, elements) {
     if (identity && closestSegment) seenRoads.add(identity);
     if (closestSegment && closestDistance <= searchRadius && tags.smoothness === "impassable") {
       places.damage.push({ ...closestSegment, name: tags["name:bn"] ?? tags.name ?? "",
-        distance: Math.round(closestDistance), obstacle: tags.bridge && tags.bridge !== "no" ? "bridge" : "road" });
+        distance: closestDistance, obstacle: tags.bridge && tags.bridge !== "no" ? "bridge" : "road" });
     }
   }
   return { ...Object.fromEntries(Object.entries(places).map(([key, entries]) => [
     key, entries.sort((a, b) => a.distance - b.distance).slice(0, 5)
+      .map((entry) => ({ ...entry, distance: Math.round(entry.distance) }))
   ])), road };
 }
 
