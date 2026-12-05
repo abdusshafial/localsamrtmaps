@@ -43,6 +43,14 @@ export function mergeSavedPoints(current, imported) {
   return [...byCoordinates.values()].slice(0, savedPointLimit);
 }
 
+export function savePoint(current, point, name) {
+  const id = savedPointID(point);
+  const previous = current.find((entry) => savedPointID(entry.point) === id);
+  if (!previous && current.length >= savedPointLimit) return null;
+  return [{ point, name: name.trim() || previous?.name || "" },
+    ...current.filter((entry) => savedPointID(entry.point) !== id)];
+}
+
 export function readSavedPoints(storage) {
   try {
     const values = JSON.parse(storage.getItem(savedPointKey) ?? "[]");

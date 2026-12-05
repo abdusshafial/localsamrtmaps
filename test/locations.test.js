@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mergeSavedPoints, normalizePoint, parsePoint, parseSavedBackup, readSavedPoints, savedPointID, savedPointKey } from "../public/locations.js";
+import { mergeSavedPoints, normalizePoint, parsePoint, parseSavedBackup, readSavedPoints, savedPointID, savedPointKey, savePoint } from "../public/locations.js";
 
 test("parses signed decimals in ASCII and Bengali", () => {
   assert.deepEqual(parsePoint(" 25.55009 ", "+89.06561"), [25.55009, 89.06561]);
@@ -57,6 +57,16 @@ test("rejects malformed backup files without accepting a subset of their values"
   assert.throws(() => parseSavedBackup('[[25,89], [91,0]]'), TypeError);
   assert.throws(() => parseSavedBackup("invalid"));
   assert.deepEqual(parseSavedBackup('[[25,89]]'), [{ point: [25, 89], name: "" }]);
+});
+
+test("requires space for new bookmarks and allows existing bookmarks to be updated", () => {
+  const full = Array.from({ length: 20 }, (_, i) => ({ point: [i, 0], name: String(i) }));
+  assert.equal(savePoint(full, [20, 0], "New"), null);
+  const updated = savePoint(full, [5, 0], "  Renamed  ");
+  assert.equal(updated.length, 20);
+  assert.deepEqual(updated[0], { point: [5, 0], name: "Renamed" });
+  assert.deepEqual(savePoint(full, [5, 0], "")[0], full[5]);
+  assert.deepEqual(savePoint(full.slice(1), [20, 0], "New")[0], { point: [20, 0], name: "New" });
 });
 
 test("retains existing names and capacity when merging a backup", () => {
