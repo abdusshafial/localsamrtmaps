@@ -1,5 +1,5 @@
 import { categories, durations, radii } from "./categories.js";
-import { mergeSavedPoints, normalizePoint, parsePoint, parseSavedBackup, readSavedPoints, savedPointID, savedPointKey, savePoint } from "./locations.js";
+import { mergeSavedPoints, normalizePoint, parsePoint, parseSavedBackup, readSavedPoints, savedPointKey, savePoint } from "./locations.js";
 
 const paths = {
   brand: '<path d="M19 10C19 15 12 21 12 21S5 15 5 10a7 7 0 1 1 14 0Z"/><path d="M8.5 10.5h2l1.2-2.5 1.1 4 1.1-1.5h1.6"/>',
@@ -490,12 +490,18 @@ function setupSavedPoints() {
       const imported = parseSavedBackup(await file.text());
       const current = readSavedPoints(storage);
       const updated = mergeSavedPoints(current, imported);
-      const previousIDs = new Set(current.map(({ point }) => savedPointID(point)));
-      const added = updated.filter(({ point }) => !previousIDs.has(savedPointID(point))).length;
-      const message = added
-        ? digits.format(added) + "টি জায়গা যোগ হয়েছে।"
-        : "নতুন জায়গা যোগ হয়নি। তালিকার সর্বোচ্চ ধারণক্ষমতা ২০টি।";
-      persist(updated, message);
+      const added = updated.length - current.length;
+      const skipped = imported.length - added;
+      const message = imported.length
+        ? digits.format(added) + "টি জায়গা যোগ হয়েছে।" +
+          (skipped ? " " + digits.format(skipped) + "টি জায়গা আগে থেকেই আছে, ফাইলে একাধিকবার আছে, অথবা তালিকায় জায়গা খালি নেই।" : "")
+        : "ব্যাকআপ ফাইলে কোনো জায়গা নেই।";
+      if (added) persist(updated, message);
+      else {
+        points = current;
+        render();
+        status.textContent = message;
+      }
     } catch {
       status.textContent = "ব্যাকআপ ফাইলটি পড়া যায়নি।";
     } finally {
