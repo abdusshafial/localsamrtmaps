@@ -39,7 +39,7 @@ test("keeps unique legacy bookmarks and preserves the first saved name", () => {
     [26, 89]
   ];
   assert.deepEqual(readSavedPoints({ getItem: () => JSON.stringify(entries) }), [
-    { point: [25, 180], name: "First" }, { point: [26, 89], name: "" }
+    { point: [25, -180], name: "First" }, { point: [26, 89], name: "" }
   ]);
 });
 
@@ -67,7 +67,7 @@ test("rejects malformed backup files without accepting a subset of their values"
   assert.throws(() => parseSavedBackup("{}"), TypeError);
   assert.throws(() => parseSavedBackup('[[25,89], [91,0]]'), TypeError);
   assert.throws(() => parseSavedBackup("invalid"));
-  assert.deepEqual(parseSavedBackup('[[25,89]]'), [{ point: [25, 89], name: "" }]);
+  assert.deepEqual(parseSavedBackup('[[25.123456,180]]'), [{ point: [25.12346, -180], name: "" }]);
 });
 
 test("requires space for new bookmarks and allows existing bookmarks to be updated", () => {

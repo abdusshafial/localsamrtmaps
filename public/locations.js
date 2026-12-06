@@ -13,7 +13,7 @@ function savedEntry(value) {
   if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite) ||
       Math.abs(point[0]) > 85 || Math.abs(point[1]) > 180) return null;
   const name = typeof value.name === "string" ? value.name.trim().slice(0, 60) : "";
-  return { point, name };
+  return { point: normalizePoint(...point), name };
 }
 
 export function normalizePoint(latitude, longitude) {
