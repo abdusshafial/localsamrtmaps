@@ -432,8 +432,11 @@ function setupSavedPoints() {
       remove.setAttribute("aria-label", (name || coordinates) + " তালিকা থেকে সরান");
       remove.addEventListener("click", () => {
         const current = readSavedPoints(storage);
-        if (persist(current.filter((saved) => savedPointID(saved.point) !== id), "জায়গাটি সরানো হয়েছে।")) {
-          (list.querySelector("button") ?? $("saved-panel").querySelector("summary")).focus();
+        const index = current.findIndex((saved) => savedPointID(saved.point) === id);
+        const updated = current.filter((saved) => savedPointID(saved.point) !== id);
+        if (persist(updated, "জায়গাটি সরানো হয়েছে।")) {
+          const next = list.children[Math.min(Math.max(0, index), updated.length - 1)];
+          (next?.querySelector("button") ?? $("saved-panel").querySelector("summary")).focus();
         }
       });
       const edit = element("details", "");
