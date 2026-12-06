@@ -23,8 +23,8 @@ function validateReport(body) {
 }
 
 export async function handleReports(request, db) {
-  const now = Date.now();
   if (request.method === "GET") {
+    const now = Date.now();
     const archive = new URL(request.url).searchParams.get("view") === "archive";
     const visibility = archive ? "expires_at <= ?" : "(expires_at IS NULL OR expires_at > ?)";
     const order = archive ? "expires_at DESC, id DESC" : "created_at DESC, id DESC";
@@ -72,6 +72,7 @@ export async function handleReports(request, db) {
   if (!report) return error("ক্যাটাগরি, লোকেশন ও সময়সীমা যাচাই করুন।", 422);
 
   const { id, category, latitude, longitude, radius, place, note, duration } = report;
+  const now = Date.now();
   const expiresAt = duration === null ? null : now + duration * 3_600_000;
   await db.run(`INSERT INTO reports (id, category, latitude, longitude, radius, place, note, created_at, expires_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,

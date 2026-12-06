@@ -44,6 +44,25 @@ test("stores a report once, returns its original timestamps on retry and rejects
   assert.deepEqual(await listing.json(), { reports: [saved.report], hasCommunityReports: true });
 });
 
+test("starts a report timer after reading its body", async (t) => {
+  const db = connect(t);
+  const original = Date.now();
+  const now = t.mock.method(Date, "now", () => original);
+  const body = new ReadableStream({
+    pull(controller) {
+      now.mock.mockImplementation(() => original + 10_000);
+      controller.enqueue(new TextEncoder().encode(JSON.stringify(report)));
+      controller.close();
+    }
+  });
+  const response = await serve(new Request(origin + "/api/reports", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body, duplex: "half"
+  }), db);
+  const { report: saved } = await response.json();
+  assert.equal(saved.createdAt, original + 10_000);
+  assert.equal(saved.expiresAt, saved.createdAt + 2 * 3_600_000);
+});
+
 test("rejects report bodies above the limit or with malformed UTF-8", async (t) => {
   const db = connect(t);
   const large = await serve(postReport(JSON.stringify({ ...report, note: "অ".repeat(3000) })), db);
