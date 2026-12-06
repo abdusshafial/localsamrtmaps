@@ -35,6 +35,7 @@ let map;
 let resultLayers;
 let placeLayers;
 let selection;
+let selectionAccuracy;
 let activeRequest;
 let toastTimer;
 let liveTimer;
@@ -218,12 +219,16 @@ function showDetails({ map: details, live, nodes, directory, searchRadius, roadR
   }
 }
 
-async function inspect(rawLatitude, rawLongitude, retry = false) {
+async function inspect(rawLatitude, rawLongitude, retry = false, accuracy) {
   if (Math.abs(rawLatitude) > 85) return notify("৮৫ ডিগ্রি অক্ষাংশের ভেতরে লোকেশন বেছে নিন।");
   const point = normalizePoint(rawLatitude, rawLongitude);
   const [latitude, lon] = point;
   const changed = selection?.[0] !== latitude || selection[1] !== lon;
-  if (changed) selection = point;
+  if (changed) {
+    selection = point;
+    selectionAccuracy = undefined;
+  }
+  if (Number.isFinite(accuracy) && accuracy > 0) selectionAccuracy = accuracy;
   $("save-point").disabled = false;
   $("save-point-name").disabled = false;
   if (changed) $("save-point-name").value = "";
@@ -244,6 +249,11 @@ async function inspect(rawLatitude, rawLongitude, retry = false) {
   placeLayers.clearLayers();
   map.closePopup();
   makeMarker(mapPoint(...selection), "pin", "blue", "নির্বাচিত জায়গা", resultLayers);
+  if (selectionAccuracy) {
+    L.circle(mapPoint(...selection), {
+      radius: selectionAccuracy, color: "#176445", weight: 1, fillOpacity: 0.12, interactive: false
+    }).addTo(resultLayers).bringToBack();
+  }
   const coordinates = digits.format(latitude) + ", " + digits.format(lon);
   $("coordinates").textContent = coordinates;
   $("coordinates-form").elements.latitude.value = latitude.toFixed(5);
@@ -593,12 +603,7 @@ function setupMap() {
       ({ coords }) => {
         control.disabled = false;
         map.setView([coords.latitude, coords.longitude], 16);
-        void inspect(coords.latitude, coords.longitude);
-        if (Math.abs(coords.latitude) <= 85 && Number.isFinite(coords.accuracy) && coords.accuracy > 0) {
-          L.circle(mapPoint(...selection), {
-            radius: coords.accuracy, color: "#176445", weight: 1, fillOpacity: 0.12, interactive: false
-          }).addTo(resultLayers).bringToBack();
-        }
+        void inspect(coords.latitude, coords.longitude, false, coords.accuracy);
       },
       () => {
         control.disabled = false;
