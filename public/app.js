@@ -206,11 +206,11 @@ function showDetails({ map: details, live, nodes, directory, searchRadius, roadR
   const roadLabel = road?.type === "paved" ? "পাকা রাস্তা" : road?.type === "unpaved" ? "কাঁচা রাস্তা" : "রাস্তার ধরন ম্যাপে উল্লেখ নেই";
   const surfaceNames = { asphalt: "অ্যাসফল্ট", concrete: "কংক্রিট", gravel: "খোয়া", dirt: "মাটি", sand: "বালু" };
   const surface = Object.hasOwn(surfaceNames, road?.surface) ? surfaceNames[road.surface] : null;
+  const incomplete = !details || details.source === "partial";
   $("road-result").textContent = road
     ? [road.name, roadLabel, surface, distance(road.distance) + " দূরে"].filter(Boolean).join(" · ")
-    : details ? distance(roadRadius) + " এর মধ্যে ম্যাপে কোনো পথ বা রাস্তা পাওয়া যায়নি।" : "রাস্তার তথ্যসূত্রে এখন সংযোগ হচ্ছে না।";
+    : !incomplete ? distance(roadRadius) + " এর মধ্যে ম্যাপে কোনো পথ বা রাস্তা পাওয়া যায়নি।" : "রাস্তার তথ্যসূত্রে এখন সংযোগ হচ্ছে না।";
   const snapshot = details?.source === "snapshot";
-  const incomplete = !details || details.source === "partial";
   $("lookup-status").textContent = snapshot ? "সংরক্ষিত ম্যাপের তথ্য" : incomplete ? "ম্যাপের ফল অসম্পূর্ণ" : "লোকেশনের তথ্য";
   $("retry-lookup").hidden = !incomplete && !snapshot;
   if (snapshot) {
