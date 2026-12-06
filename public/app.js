@@ -632,6 +632,7 @@ function setupMap() {
     $("coordinates-panel").open = false;
     map.setView(point, homeZoom);
     void inspect(...point);
+    $("lookup-status").focus();
   });
   if (sharedPoint) void inspect(...sharedPoint);
 }

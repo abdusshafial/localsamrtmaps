@@ -19,7 +19,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { opacity: .68; cursor: default; }
 a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visible,
-textarea:focus-visible, select:focus-visible,
+textarea:focus-visible, select:focus-visible, #lookup-status:focus-visible,
 #map:focus-visible { outline: 3px solid #478a68; outline-offset: 3px; }
 a { color: inherit; }
 .skip-links { position: fixed; z-index: 1100; top: 8px; left: 8px; }
