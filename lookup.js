@@ -227,12 +227,16 @@ async function nearbyReports(origin, db, liveOnly) {
 }
 
 async function weatherEstimate(origin) {
-  const key = origin.lat.toFixed(2) + "," + origin.lon.toFixed(2);
+  const latitude = Number(origin.lat.toFixed(2)) || 0;
+  const roundedLongitude = Number(origin.lon.toFixed(2));
+  const longitude = roundedLongitude === 180 ? -180 : roundedLongitude || 0;
+  const key = latitude + "," + longitude;
   const prior = weatherCache.get(key);
   if (prior && prior.expires > Date.now()) return prior.result;
+  weatherCache.delete(key);
   if (weatherCache.size >= 64) weatherCache.delete(weatherCache.keys().next().value);
   const params = new URLSearchParams({
-    latitude: origin.lat.toFixed(2), longitude: origin.lon.toFixed(2),
+    latitude: latitude.toFixed(2), longitude: longitude.toFixed(2),
     current: "precipitation", timezone: "GMT"
   });
   const result = (async () => {

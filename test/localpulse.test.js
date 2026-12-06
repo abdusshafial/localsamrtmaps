@@ -281,6 +281,17 @@ test("uses the bundled Madhyapara map when requests fail", async (t) => {
   assert.equal(data.searchRadius, 1500);
 });
 
+test("shares a weather request across equivalent rounded coordinates", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+  const db = connect(t);
+  const get = (params) => serve(new Request(origin + "/api/location/live?" + params), db);
+  await Promise.all([get("lat=-0.001&lon=179.999"), get("lat=0.001&lon=-179.999")]);
+  assert.equal(fetch.mock.calls.length, 1);
+  const url = new URL(fetch.mock.calls[0].arguments[0]);
+  assert.equal(url.searchParams.get("latitude"), "0.00");
+  assert.equal(url.searchParams.get("longitude"), "-180.00");
+});
+
 test("omits weather with an invalid accumulation interval", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json({ current: {
     precipitation: 2, interval: 0, time: new Date().toISOString().slice(0, 16)
