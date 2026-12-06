@@ -134,7 +134,7 @@ const alertLabels = {
   flood: ["কাছাকাছি জলাবদ্ধতার সক্রিয় রিপোর্ট আছে।", "নির্বাচিত রাস্তায় পানি জমেছে কি না যাচাই করার মতো স্থানীয় রিপোর্ট নেই।"],
   network: ["কাছাকাছি নেটওয়ার্ক বিভ্রাটের সক্রিয় রিপোর্ট আছে।", "স্থানীয় ব্রডব্যান্ড বা মোবাইল নেটওয়ার্কের বর্তমান অবস্থা যাচাই হয়নি।"]
 };
-const resultIds = [...Object.values(spotTypes).map(([id]) => id), ...Object.keys(alertLabels), "road"];
+const resultIds = [...Object.values(spotTypes).map(([id]) => id), ...Object.keys(alertLabels), "road", "rain"];
 
 function renderLive() {
   const now = Date.now();
@@ -241,7 +241,6 @@ async function inspect(rawLatitude, rawLongitude, retry = false, accuracy) {
   liveRequest?.abort();
   liveRequest = undefined;
   liveData = undefined;
-  $("rain-result").textContent = "";
   activeRequest?.abort();
   const controller = new AbortController();
   activeRequest = controller;
