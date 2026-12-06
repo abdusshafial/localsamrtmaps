@@ -1,5 +1,5 @@
 import { categories, durations, radii } from "./categories.js";
-import { mergeSavedPoints, normalizePoint, normalizeSavedPointName, parsePoint, parseSavedBackup, readSavedPoints, savedPointKey, savedPointNameLimit, savePoint } from "./locations.js";
+import { mergeSavedPoints, normalizePoint, normalizeSavedPointName, parsePoint, parseSavedBackup, readSavedPoints, savedPointID, savedPointKey, savedPointNameLimit, savePoint } from "./locations.js";
 
 const paths = {
   brand: '<path d="M19 10C19 15 12 21 12 21S5 15 5 10a7 7 0 1 1 14 0Z"/><path d="M8.5 10.5h2l1.2-2.5 1.1 4 1.1-1.5h1.6"/>',
@@ -415,6 +415,7 @@ function setupSavedPoints() {
     $("export-points").disabled = points.length === 0;
     for (const entry of points) {
       const { point, name } = entry;
+      const id = savedPointID(point);
       const item = element("li", "");
       const coordinates = point.map((coordinate) => digits.format(coordinate)).join(", ");
       const open = element("button", name || coordinates);
@@ -430,7 +431,8 @@ function setupSavedPoints() {
       remove.className = "button button-secondary";
       remove.setAttribute("aria-label", (name || coordinates) + " তালিকা থেকে সরান");
       remove.addEventListener("click", () => {
-        if (persist(points.filter((saved) => saved !== entry), "জায়গাটি সরানো হয়েছে।")) {
+        const current = readSavedPoints(storage);
+        if (persist(current.filter((saved) => savedPointID(saved.point) !== id), "জায়গাটি সরানো হয়েছে।")) {
           (list.querySelector("button") ?? $("saved-panel").querySelector("summary")).focus();
         }
       });
@@ -449,8 +451,17 @@ function setupSavedPoints() {
       form.append(label, submit);
       form.addEventListener("submit", (event) => {
         event.preventDefault();
-        const index = points.indexOf(entry);
-        const updated = points.map((saved) => saved === entry ? { ...saved, name: normalizeSavedPointName(input.value) } : saved);
+        const current = readSavedPoints(storage);
+        const index = current.findIndex((saved) => savedPointID(saved.point) === id);
+        if (index === -1) {
+          points = current;
+          render();
+          $("saved-panel").querySelector("summary").focus();
+          status.textContent = "জায়গাটি আর সংরক্ষিত তালিকায় নেই।";
+          return;
+        }
+        const updated = current.slice();
+        updated[index] = { ...current[index], name: normalizeSavedPointName(input.value) };
         if (persist(updated, "নাম সংরক্ষণ হয়েছে।")) list.children[index]?.querySelector("summary").focus();
       });
       const link = element("a", "লোকেশনের লিংক");
@@ -466,7 +477,7 @@ function setupSavedPoints() {
     event.preventDefault();
     if (!selection) return;
     const nameField = $("save-point-name");
-    const updated = savePoint(points, selection, nameField.value);
+    const updated = savePoint(readSavedPoints(storage), selection, nameField.value);
     if (!updated) {
       status.textContent = "তালিকা পূর্ণ। নতুন জায়গা যোগ করতে আগে একটি জায়গা সরান।";
       return;
