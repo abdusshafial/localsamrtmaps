@@ -1,5 +1,5 @@
 import { categories, durations, radii } from "./categories.js";
-import { mergeSavedPoints, normalizePoint, parsePoint, parseSavedBackup, readSavedPoints, savedPointKey, savePoint } from "./locations.js";
+import { mergeSavedPoints, normalizePoint, normalizeSavedPointName, parsePoint, parseSavedBackup, readSavedPoints, savedPointKey, savedPointNameLimit, savePoint } from "./locations.js";
 
 const paths = {
   brand: '<path d="M19 10C19 15 12 21 12 21S5 15 5 10a7 7 0 1 1 14 0Z"/><path d="M8.5 10.5h2l1.2-2.5 1.1 4 1.1-1.5h1.6"/>',
@@ -393,6 +393,7 @@ function setupSavedPoints() {
   let storage;
   try { storage = globalThis.localStorage; } catch { /* Storage may be blocked. */ }
   let points = readSavedPoints(storage);
+  $("save-point-name").maxLength = savedPointNameLimit;
   const list = $("saved-list");
   const status = $("saved-status");
   function persist(updated, message) {
@@ -439,7 +440,7 @@ function setupSavedPoints() {
       const form = element("form", "");
       const label = element("label", "জায়গার নাম");
       const input = element("input", "");
-      input.maxLength = 60;
+      input.maxLength = savedPointNameLimit;
       input.value = name;
       label.append(input);
       const submit = element("button", "নাম সংরক্ষণ করুন");
@@ -449,7 +450,7 @@ function setupSavedPoints() {
       form.addEventListener("submit", (event) => {
         event.preventDefault();
         const index = points.indexOf(entry);
-        const updated = points.map((saved) => saved === entry ? { ...saved, name: input.value.trim() } : saved);
+        const updated = points.map((saved) => saved === entry ? { ...saved, name: normalizeSavedPointName(input.value) } : saved);
         if (persist(updated, "নাম সংরক্ষণ হয়েছে।")) list.children[index]?.querySelector("summary").focus();
       });
       const link = element("a", "লোকেশনের লিংক");

@@ -7,12 +7,17 @@ function coordinateNumber(text) {
 
 export const savedPointLimit = 20;
 export const savedPointKey = "localpulse.savedPoints";
+export const savedPointNameLimit = 60;
+
+export function normalizeSavedPointName(name) {
+  return typeof name === "string" ? name.trim().slice(0, savedPointNameLimit).toWellFormed() : "";
+}
 
 function savedEntry(value) {
   const point = Array.isArray(value) ? value : value?.point;
   if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite) ||
       Math.abs(point[0]) > 85 || Math.abs(point[1]) > 180) return null;
-  const name = typeof value.name === "string" ? value.name.trim().slice(0, 60) : "";
+  const name = normalizeSavedPointName(value.name);
   return { point: normalizePoint(...point), name };
 }
 
@@ -47,7 +52,7 @@ export function savePoint(current, point, name) {
   const id = savedPointID(point);
   const previous = current.find((entry) => savedPointID(entry.point) === id);
   if (!previous && current.length >= savedPointLimit) return null;
-  return [{ point, name: name.trim() || previous?.name || "" },
+  return [{ point, name: normalizeSavedPointName(name) || previous?.name || "" },
     ...current.filter((entry) => savedPointID(entry.point) !== id)];
 }
 

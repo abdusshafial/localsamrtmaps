@@ -77,6 +77,7 @@ test("requires space for new bookmarks and allows existing bookmarks to be updat
   assert.equal(updated.length, 20);
   assert.deepEqual(updated[0], { point: [5, 0], name: "Renamed" });
   assert.deepEqual(savePoint(full, [5, 0], "")[0], full[5]);
+  assert.equal(savePoint(full, [5, 0], "a".repeat(70))[0].name, "a".repeat(60));
   assert.deepEqual(savePoint(full.slice(1), [20, 0], "New")[0], { point: [20, 0], name: "New" });
 });
 
