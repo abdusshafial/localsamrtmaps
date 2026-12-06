@@ -155,6 +155,15 @@ test("deduplicates repeated map records without merging node and way IDs", () =>
   assert.equal(findMapDetails(point, [node, node, way]).pharmacy.length, 2);
 });
 
+test("keeps a facility and its ATM visible as separate category results", () => {
+  const point = { lat: 24, lon: 90 };
+  const facility = { ...point, type: "node", id: 7,
+    tags: { amenity: "pharmacy", atm: "yes", name: "Pharmacy with ATM" } };
+  const { pharmacy, atm } = findMapDetails(point, [facility, facility]);
+  assert.deepEqual(pharmacy.map(({ name }) => name), ["Pharmacy with ATM"]);
+  assert.deepEqual(atm.map(({ name }) => name), ["Pharmacy with ATM"]);
+});
+
 test("chooses the five nearest amenities even when displayed distances match", () => {
   const point = { lat: 0, lon: 0 };
   const elements = Array.from({ length: 6 }, (_, i) => ({

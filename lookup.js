@@ -46,13 +46,16 @@ export function findMapDetails(origin, elements) {
     if (!item || typeof item !== "object") continue;
     const identity = item.type && Number.isSafeInteger(item.id) ? item.type + "/" + item.id : null;
     const tags = item.tags ?? {};
-    const key = tags.amenity === "charging_station" ? "ev" : tags.atm === "yes" ? "atm" : tags.amenity;
+    const amenity = tags.amenity === "charging_station" ? "ev" : tags.amenity;
+    const keys = tags.atm === "yes" && amenity !== "atm" ? [amenity, "atm"] : [amenity];
     const point = item.center ?? item;
-    if (key && Object.hasOwn(places, key) && !seenPlaces.has(identity) && !restrictedAccess.has(tags.access) &&
-        isMapPoint(point)) {
+    if (!restrictedAccess.has(tags.access) && isMapPoint(point)) {
       const distance = Math.hypot(...pointOffset(origin, point));
-      if (distance <= searchRadius) {
-        if (identity) seenPlaces.add(identity);
+      for (const key of keys) {
+        if (distance > searchRadius || !key || !Object.hasOwn(places, key)) continue;
+        const placeID = identity && identity + "/" + key;
+        if (seenPlaces.has(placeID)) continue;
+        if (placeID) seenPlaces.add(placeID);
         places[key].push({
           lat: point.lat, lon: point.lon, distance,
           name: tags["name:bn"] ?? tags.name ?? "", access: tags.access ?? null,
