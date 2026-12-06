@@ -147,6 +147,27 @@ test("finds the newest covering alert beyond the old limit of 200 nearby reports
   assert.equal((await live.json()).alerts.power.note, "Covers the lookup");
 });
 
+test("finds nearby community places across categories in a crowded lookup", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+  const db = connect(t);
+  const now = Date.now();
+  const insert = (id, category, latitude, longitude, place, createdAt) =>
+    db.run(`INSERT INTO reports (id, category, latitude, longitude, radius, place, created_at)
+      VALUES (?, ?, ?, ?, 0, ?, ?)`, id, category, latitude, longitude, place, createdAt);
+  insert("closest", "atm", 1, -179.99999, "Closest", now - 1000);
+  insert("pharmacy", "pharmacy", 1.009, -179.99999, "Across the date line", now - 1000);
+  for (let i = 0; i < 205; i++) {
+    insert("atm-" + i, "atm", 1.001, 180, "Nearby", now + i);
+    insert("outside-" + i, "toilet", 1.012, -179.988, "Outside the radius", now + i);
+  }
+  const response = await serve(new Request(origin + "/api/location?lat=1&lon=179.99999"), db);
+  const { nodes } = await response.json();
+  assert.equal(nodes.atm[0]?.name, "Closest");
+  assert.equal(nodes.pharmacy[0]?.name, "Across the date line");
+  assert.deepEqual(nodes.toilets, []);
+  assert.equal(nodes.atm.length + nodes.pharmacy.length, 200);
+});
+
 test("deduplicates repeated map records without merging node and way IDs", () => {
   const point = { lat: 24, lon: 90 };
   const tags = { amenity: "pharmacy" };
