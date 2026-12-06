@@ -77,6 +77,10 @@ test("recognizes a paved road and ignores incomplete or restricted map features"
   const elements = [
     null,
     { ...point, tags: { amenity: "pharmacy", access: "no" } },
+    { ...point, lon: 449, tags: { amenity: "pharmacy", name: "Invalid longitude" } },
+    { tags: { highway: "service", name: "Invalid road" }, geometry: [
+      { lat: 25, lon: 449 }, { lat: 25, lon: 449.001 }
+    ] },
     { ...point, tags: { amenity: "pharmacy", name: "Public pharmacy", opening_hours: "24/7" } },
     { tags: { highway: "construction", name: "Closed" }, geometry: [point, point] },
     { tags: { highway: "service", surface: "gravel", name: "Incomplete" }, geometry: [point, { lat: 25 }] },

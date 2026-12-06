@@ -18,6 +18,11 @@ const unpaved = new Set(["unpaved", "compacted", "fine_gravel", "gravel", "pebbl
 const longitudeDelta = (from, to) => ((to - from + 540) % 360) - 180;
 const metersPerLongitudeDegree = (latitude) => Math.cos(latitude * Math.PI / 180) * metersPerDegree;
 
+function isMapPoint(point) {
+  return Number.isFinite(point?.lat) && Math.abs(point.lat) <= 90 &&
+    Number.isFinite(point?.lon) && Math.abs(point.lon) <= 180;
+}
+
 function pointOffset(origin, point) {
   return [longitudeDelta(origin.lon, point.lon) * metersPerLongitudeDegree(origin.lat),
     (point.lat - origin.lat) * metersPerDegree];
@@ -44,7 +49,7 @@ export function findMapDetails(origin, elements) {
     const key = tags.amenity === "charging_station" ? "ev" : tags.atm === "yes" ? "atm" : tags.amenity;
     const point = item.center ?? item;
     if (key && Object.hasOwn(places, key) && !seenPlaces.has(identity) && !restrictedAccess.has(tags.access) &&
-        Number.isFinite(point.lat) && Number.isFinite(point.lon)) {
+        isMapPoint(point)) {
       const distance = Math.hypot(...pointOffset(origin, point));
       if (distance <= searchRadius) {
         if (identity) seenPlaces.add(identity);
@@ -57,7 +62,7 @@ export function findMapDetails(origin, elements) {
     }
     if (!tags.highway || retiredRoads.has(tags.highway) || !Array.isArray(item.geometry) || seenRoads.has(identity)) continue;
     const positions = item.geometry.map((point) =>
-      Number.isFinite(point?.lat) && Number.isFinite(point?.lon) ? pointOffset(origin, point) : null
+      isMapPoint(point) ? pointOffset(origin, point) : null
     );
     let closestSegment = null;
     let closestDistance = Infinity;
