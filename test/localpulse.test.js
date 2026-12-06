@@ -197,6 +197,25 @@ test("prefers the complete mirror and preserves partial results if both mirrors 
   assert.equal(mock.mock.calls.filter(({ arguments: args }) => args[0].includes("overpass-api.de")).length, 2);
 });
 
+test("combines usable, distinct results from incomplete mirrors", async (t) => {
+  const point = { lat: 23.25, lon: 90 };
+  const pharmacy = { ...point, type: "node", id: 1, tags: { amenity: "pharmacy" } };
+  const atm = { ...point, type: "node", id: 2, tags: { amenity: "atm" } };
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.includes("open-meteo")) return new Response(null, { status: 503 });
+    const elements = url.includes("private.coffee") ? [pharmacy] : [pharmacy, atm];
+    return Response.json({ elements, remark: "Incomplete" });
+  });
+  const db = connect(t);
+  const response = await serve(new Request(origin + "/api/location?lat=23.25&lon=90"), db);
+  const { map } = await response.json();
+  assert.equal(map.source, "partial");
+  assert.equal(map.pharmacy.length, 1);
+  assert.equal(map.atm.length, 1);
+  const empty = await serve(new Request(origin + "/api/location?lat=23.29&lon=90"), db);
+  assert.equal((await empty.json()).map, null);
+});
+
 test("explicit retries refresh partial maps and share requests already in progress", async (t) => {
   let complete = false;
   let overpassCalls = 0;

@@ -113,7 +113,7 @@ async function requestMapData(origin, fallback) {
   const query = '[out:json][timeout:6];(nwr["amenity"~"^(pharmacy|toilets|charging_station|atm)$"]["access"!="private"]' + nearby +
     ';nwr["atm"="yes"]["access"!="private"]' + nearby + ';);out center;(way["highway"]["highway"!~"^(construction|proposed|abandoned|razed)$"]' +
     close + ';way["highway"]["smoothness"="impassable"]' + nearby + ';);out geom;';
-  let partial = null;
+  let partialElements = [];
   for (const endpoint of fallback ? endpoints.slice(0, 1) : endpoints) {
     try {
       const response = await fetch(endpoint + "?" + new URLSearchParams({ data: query }), {
@@ -122,14 +122,17 @@ async function requestMapData(origin, fallback) {
       if (!response.ok) continue;
       const data = await response.json();
       if (Array.isArray(data.elements) && !data.remark) return { ...findMapDetails(origin, data.elements), source: "live" };
-      if (!partial && !fallback && Array.isArray(data.elements) && data.elements.length) {
-        partial = { ...findMapDetails(origin, data.elements), source: "partial" };
-      }
+      if (!fallback && Array.isArray(data.elements)) partialElements = partialElements.concat(data.elements);
     } catch {
       // Try the next OpenStreetMap mirror.
     }
   }
-  return fallback ?? partial;
+  if (fallback) return fallback;
+  if (!partialElements.length) return null;
+  const details = findMapDetails(origin, partialElements);
+  return details.road || Object.values(details).some((entries) => Array.isArray(entries) && entries.length)
+    ? { ...details, source: "partial" }
+    : null;
 }
 
 function snapshotFallback(origin) {
