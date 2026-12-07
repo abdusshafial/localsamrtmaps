@@ -38,6 +38,7 @@ let selection;
 let selectionAccuracy;
 let activeRequest;
 let toastTimer;
+let copyRequest = 0;
 let liveTimer;
 let liveRequest;
 let liveData;
@@ -382,13 +383,14 @@ function locationLink(point) {
 async function copyLocationValue(valueForPoint, label, confirmation) {
   const point = selection;
   if (!point) return;
+  const request = ++copyRequest;
   const value = valueForPoint(point);
   $("share-fallback").hidden = true;
   try {
     await navigator.clipboard.writeText(value);
-    if (point === selection) notify(confirmation);
+    if (request === copyRequest && point === selection) notify(confirmation);
   } catch {
-    if (point !== selection) return;
+    if (request !== copyRequest || point !== selection) return;
     const input = $("share-value");
     $("share-fallback-label").textContent = label;
     input.value = value;
