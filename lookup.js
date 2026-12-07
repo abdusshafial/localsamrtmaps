@@ -46,6 +46,7 @@ export function findMapDetails(origin, elements) {
     if (!item || typeof item !== "object") continue;
     const identity = item.type && Number.isSafeInteger(item.id) ? item.type + "/" + item.id : null;
     const tags = item.tags ?? {};
+    const name = [tags["name:bn"], tags.name].find((value) => typeof value === "string" && value.trim())?.trim() ?? "";
     const amenity = tags.amenity === "charging_station" ? "ev" : tags.amenity;
     const keys = tags.atm === "yes" && amenity !== "atm" ? [amenity, "atm"] : [amenity];
     const point = isMapPoint(item.center) ? item.center : item;
@@ -58,7 +59,7 @@ export function findMapDetails(origin, elements) {
         if (placeID) seenPlaces.add(placeID);
         places[key].push({
           lat: point.lat, lon: point.lon, distance,
-          name: tags["name:bn"] ?? tags.name ?? "", access: tags.access ?? null,
+          name, access: tags.access ?? null,
           open24: typeof tags.opening_hours === "string" && tags.opening_hours.trim() === "24/7"
         });
       }
@@ -92,14 +93,14 @@ export function findMapDetails(origin, elements) {
       roadDistance = distance;
       const surface = tags.surface ?? null;
       road = {
-        name: tags["name:bn"] ?? tags.name ?? "",
+        name,
         distance: Math.round(distance), surface,
         type: paved.has(surface) ? "paved" : unpaved.has(surface) ? "unpaved" : "unknown"
       };
     }
     if (identity && closestSegment) seenRoads.add(identity);
     if (closestSegment && closestDistance <= searchRadius && tags.smoothness === "impassable") {
-      places.damage.push({ ...closestSegment, name: tags["name:bn"] ?? tags.name ?? "",
+      places.damage.push({ ...closestSegment, name,
         distance: closestDistance, obstacle: tags.bridge && tags.bridge !== "no" ? "bridge" : "road" });
     }
   }

@@ -177,6 +177,18 @@ test("finds nearby community places across categories in a crowded lookup", asyn
   assert.equal(nodes.atm.length + nodes.pharmacy.length, 200);
 });
 
+test("falls back to the default map name when a Bengali name is blank", () => {
+  const point = { lat: 24, lon: 90 };
+  const { atm, road, damage } = findMapDetails(point, [
+    { ...point, tags: { amenity: "atm", name: "ATM", "name:bn": "  " } },
+    { geometry: [point, { ...point, lon: 90.001 }],
+      tags: { highway: "service", smoothness: "impassable", name: "Service Road", "name:bn": "" } }
+  ]);
+  assert.equal(atm[0].name, "ATM");
+  assert.equal(road.name, "Service Road");
+  assert.equal(damage[0].name, "Service Road");
+});
+
 test("deduplicates repeated map records without merging node and way IDs", () => {
   const point = { lat: 24, lon: 90 };
   const tags = { amenity: "pharmacy" };
