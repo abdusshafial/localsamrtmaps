@@ -209,16 +209,17 @@ async function nearbyReports(origin, db, liveOnly) {
   )
   SELECT category, latitude, longitude, place, note, distance_squared
   FROM ranked ORDER BY rank, distance_squared, category LIMIT 200`;
-  const [alertRows, placeRows] = await Promise.all([
-    db.all(alertsQuery, ...originValues, time, ...reportTypes, ...bounds),
-    liveOnly ? [] : db.all(placesQuery, ...originValues, ...placeTypes, ...bounds, searchRadius ** 2)
+  const query = async (sql, ...values) => db.all(sql, ...values);
+  const [alertRows, placeRows] = await Promise.allSettled([
+    query(alertsQuery, ...originValues, time, ...reportTypes, ...bounds),
+    liveOnly ? [] : query(placesQuery, ...originValues, ...placeTypes, ...bounds, searchRadius ** 2)
   ]);
-  const alerts = { power: null, flood: null, network: null };
-  for (const { category, createdAt, expiresAt, note } of alertRows) {
+  const alerts = alertRows.status === "fulfilled" ? { power: null, flood: null, network: null } : null;
+  for (const { category, createdAt, expiresAt, note } of alertRows.value ?? []) {
     alerts[category] = { at: createdAt, expiresAt, note };
   }
-  const nodes = { pharmacy: [], toilets: [], ev: [], atm: [], damage: [] };
-  for (const row of placeRows) {
+  const nodes = placeRows.status === "fulfilled" ? { pharmacy: [], toilets: [], ev: [], atm: [], damage: [] } : {};
+  for (const row of placeRows.value ?? []) {
     nodes[nodeTypes[row.category]].push({
       lat: row.latitude, lon: row.longitude, name: row.place, distance: Math.round(Math.sqrt(row.distance_squared)),
       note: row.note, source: "report"
@@ -277,13 +278,13 @@ export async function lookupLocation(request, db, liveOnly = false) {
   const origin = { lat, lon };
   const [map, reports, weather] = await Promise.all([
     liveOnly ? null : mapDetails(origin, params.get("retry") === "1"),
-    nearbyReports(origin, db, liveOnly).catch(() => null),
+    nearbyReports(origin, db, liveOnly),
     weatherEstimate(origin)
   ]);
-  const live = { alerts: reports?.alerts ?? {}, weather, reportsAvailable: reports !== null };
+  const live = { alerts: reports.alerts ?? {}, weather, reportsAvailable: reports.alerts !== null };
   const headers = { "Cache-Control": "no-store" };
   if (liveOnly) return Response.json(live, { headers });
   const inMadhyapara = Math.hypot(...pointOffset(origin, { lat: 25.55009, lon: 89.06561 })) <= 1500;
-  const directory = inMadhyapara && !map?.pharmacy.length && !reports?.nodes.pharmacy.length ? [localPharmacy] : [];
-  return Response.json({ map, live, nodes: reports?.nodes ?? {}, directory, searchRadius, roadRadius }, { headers });
+  const directory = inMadhyapara && !map?.pharmacy.length && !reports.nodes.pharmacy?.length ? [localPharmacy] : [];
+  return Response.json({ map, live, nodes: reports.nodes, directory, searchRadius, roadRadius }, { headers });
 }

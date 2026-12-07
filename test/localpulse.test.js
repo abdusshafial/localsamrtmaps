@@ -136,6 +136,35 @@ test("returns a live report that crosses the antimeridian", async (t) => {
   assert.equal((await unavailable.json()).reportsAvailable, false);
 });
 
+test("keeps the available community data when either lookup query fails", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+  const db = connect(t);
+  const entry = { ...report, latitude: 22.7, longitude: 88.3 };
+  assert.equal((await serve(postReport(JSON.stringify(entry)), db)).status, 201);
+  db.run(`INSERT INTO reports (id, category, latitude, longitude, radius, place, created_at)
+    VALUES ('community-atm', 'atm', 22.7, 88.3, 0, 'Community ATM', ?)`, Date.now());
+
+  const get = async (failedQuery) => {
+    const response = await serve(new Request(origin + "/api/location?lat=22.7&lon=88.3"), {
+      all(sql, ...values) {
+        if (sql.includes(failedQuery)) throw new Error("Query unavailable");
+        return db.all(sql, ...values);
+      }
+    });
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const missingPlaces = await get("expires_at IS NULL");
+  assert.equal(missingPlaces.live.reportsAvailable, true);
+  assert.equal(missingPlaces.live.alerts.power.note, entry.note);
+  assert.deepEqual(missingPlaces.nodes, {});
+
+  const missingAlerts = await get("expires_at > ?");
+  assert.equal(missingAlerts.live.reportsAvailable, false);
+  assert.deepEqual(missingAlerts.live.alerts, {});
+  assert.equal(missingAlerts.nodes.atm[0].name, "Community ATM");
+});
+
 test("finds the newest covering alert beyond the old limit of 200 nearby reports", async (t) => {
   t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
   const db = connect(t);
