@@ -48,7 +48,7 @@ export function findMapDetails(origin, elements) {
     const tags = item.tags ?? {};
     const amenity = tags.amenity === "charging_station" ? "ev" : tags.amenity;
     const keys = tags.atm === "yes" && amenity !== "atm" ? [amenity, "atm"] : [amenity];
-    const point = item.center ?? item;
+    const point = isMapPoint(item.center) ? item.center : item;
     if (!restrictedAccess.has(tags.access) && isMapPoint(point)) {
       const distance = Math.hypot(...pointOffset(origin, point));
       for (const key of keys) {

@@ -95,6 +95,15 @@ test("recognizes a paved road and ignores incomplete or restricted map features"
   assert.equal(details.road.distance, 44);
 });
 
+test("falls back to a valid feature position when the center is malformed", () => {
+  const point = { lat: 24, lon: 90 };
+  const { pharmacy } = findMapDetails(point, [{
+    ...point, center: { lat: 24, lon: 900 }, tags: { amenity: "pharmacy" }
+  }]);
+  assert.equal(pharmacy.length, 1);
+  assert.equal(pharmacy[0].distance, 0);
+});
+
 test("locates a road across the date line only when the selected point is nearby", () => {
   const road = {
     tags: { highway: "primary", smoothness: "impassable", name: "Date line" },
