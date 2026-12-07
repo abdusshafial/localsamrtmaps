@@ -81,6 +81,14 @@ test("requires space for new bookmarks and allows existing bookmarks to be updat
   assert.deepEqual(savePoint(full.slice(1), [20, 0], "New")[0], { point: [20, 0], name: "New" });
 });
 
+test("trims saved names without splitting characters at the length limit", () => {
+  const prefix = "a".repeat(59);
+  const icon = "\u{1F4CD}";
+  assert.equal(savePoint([], [25, 89], prefix + icon)[0].name, prefix);
+  const stored = parseSavedBackup(JSON.stringify([{ point: [25, 89], name: prefix.slice(1) + icon }]));
+  assert.equal(stored[0].name, prefix.slice(1) + icon);
+});
+
 test("retains existing names and capacity when merging a backup", () => {
   const current = [{ point: [25, 180], name: "Existing" }];
   const incoming = [{ point: [25, -180], name: "Duplicate" },

@@ -10,7 +10,8 @@ export const savedPointKey = "localpulse.savedPoints";
 export const savedPointNameLimit = 60;
 
 export function normalizeSavedPointName(name) {
-  return typeof name === "string" ? name.trim().slice(0, savedPointNameLimit).toWellFormed() : "";
+  if (typeof name !== "string") return "";
+  return name.trim().toWellFormed().slice(0, savedPointNameLimit).replace(/[\uD800-\uDBFF]$/, "");
 }
 
 function savedEntry(value) {
