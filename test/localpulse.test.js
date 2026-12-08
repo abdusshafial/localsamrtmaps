@@ -83,6 +83,8 @@ test("recognizes a paved road and ignores incomplete or restricted map features"
     ] },
     { ...point, tags: { amenity: "pharmacy", name: "Public pharmacy", opening_hours: "24/7" } },
     { tags: { highway: "construction", name: "Closed" }, geometry: [point, point] },
+    { tags: { highway: "service", access: "private", name: "Private", smoothness: "impassable" }, geometry: [point, point] },
+    { tags: { highway: "service", access: "no", name: "Restricted", smoothness: "impassable" }, geometry: [point, point] },
     { tags: { highway: "service", surface: "gravel", name: "Incomplete" }, geometry: [point, { lat: 25 }] },
     { tags: { highway: "residential", surface: "asphalt", name: "Open" }, geometry: [
       { lat: 25.0004, lon: 88.9999 }, { lat: 25.0004, lon: 89.0001 }
@@ -90,6 +92,7 @@ test("recognizes a paved road and ignores incomplete or restricted map features"
   ];
   const details = findMapDetails(point, elements);
   assert.deepEqual(details.pharmacy.map(({ name, open24 }) => [name, open24]), [["Public pharmacy", true]]);
+  assert.deepEqual(details.damage, []);
   assert.equal(details.road.name, "Open");
   assert.equal(details.road.type, "paved");
   assert.equal(details.road.distance, 44);

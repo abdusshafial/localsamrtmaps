@@ -64,7 +64,8 @@ export function findMapDetails(origin, elements) {
         });
       }
     }
-    if (!tags.highway || retiredRoads.has(tags.highway) || !Array.isArray(item.geometry) || seenRoads.has(identity)) continue;
+    if (!tags.highway || retiredRoads.has(tags.highway) || restrictedAccess.has(tags.access) ||
+        !Array.isArray(item.geometry) || seenRoads.has(identity)) continue;
     const positions = item.geometry.map((point) =>
       isMapPoint(point) ? pointOffset(origin, point) : null
     );
