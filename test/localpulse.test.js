@@ -44,6 +44,21 @@ test("stores a report once, returns its original timestamps on retry and rejects
   assert.deepEqual(await listing.json(), { reports: [saved.report], hasCommunityReports: true });
 });
 
+test("stores and retries report text with an unpaired surrogate consistently", async (t) => {
+  const db = connect(t);
+  const entry = { ...report, place: "Market\uD800", note: "\uDC00Near the entrance" };
+  const post = () => serve(postReport(JSON.stringify(entry)), db);
+  const first = await post();
+  assert.equal(first.status, 201);
+  const saved = await first.json();
+  assert.equal(saved.report.place, "Market\uFFFD");
+  assert.equal(saved.report.note, "\uFFFDNear the entrance");
+  const retry = await post();
+  assert.equal(retry.status, 201);
+  assert.deepEqual(await retry.json(), saved);
+  assert.equal(db.first("SELECT count(*) AS count FROM reports").count, 1);
+});
+
 test("starts a report timer after reading its body", async (t) => {
   const db = connect(t);
   const original = Date.now();

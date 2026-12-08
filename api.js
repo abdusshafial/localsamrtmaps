@@ -19,7 +19,8 @@ function validateReport(body) {
 
   const live = categories[category].type === "live";
   if ((live && !durations.includes(duration)) || (!live && (duration !== null || radius !== 0))) return null;
-  return { id, category, latitude, longitude, radius, place: place.trim(), note: note.trim(), duration };
+  return { id, category, latitude, longitude, radius,
+    place: place.trim().toWellFormed(), note: note.trim().toWellFormed(), duration };
 }
 
 export async function handleReports(request, db) {
