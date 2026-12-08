@@ -41,7 +41,7 @@ export function findMapDetails(origin, elements) {
   let road = null;
   let roadDistance = Infinity;
   const seenPlaces = new Set();
-  const seenRoads = new Set();
+  const damagedRoads = new Map();
   for (const item of elements) {
     if (!item || typeof item !== "object") continue;
     const identity = item.type && Number.isSafeInteger(item.id) ? item.type + "/" + item.id : null;
@@ -65,7 +65,7 @@ export function findMapDetails(origin, elements) {
       }
     }
     if (!tags.highway || retiredRoads.has(tags.highway) || restrictedAccess.has(tags.access) ||
-        !Array.isArray(item.geometry) || seenRoads.has(identity)) continue;
+        !Array.isArray(item.geometry)) continue;
     const positions = item.geometry.map((point) =>
       isMapPoint(point) ? pointOffset(origin, point) : null
     );
@@ -99,12 +99,16 @@ export function findMapDetails(origin, elements) {
         type: paved.has(surface) ? "paved" : unpaved.has(surface) ? "unpaved" : "unknown"
       };
     }
-    if (identity && closestSegment) seenRoads.add(identity);
     if (closestSegment && closestDistance <= searchRadius && tags.smoothness === "impassable") {
-      places.damage.push({ ...closestSegment, name,
-        distance: closestDistance, obstacle: tags.bridge && tags.bridge !== "no" ? "bridge" : "road" });
+      const key = identity ?? Symbol();
+      const previous = damagedRoads.get(key);
+      if (!previous || closestDistance < previous.distance) {
+        damagedRoads.set(key, { ...closestSegment, name,
+          distance: closestDistance, obstacle: tags.bridge && tags.bridge !== "no" ? "bridge" : "road" });
+      }
     }
   }
+  places.damage = [...damagedRoads.values()];
   return { ...Object.fromEntries(Object.entries(places).map(([key, entries]) => [
     key, entries.sort((a, b) => a.distance - b.distance).slice(0, 5)
       .map((entry) => ({ ...entry, distance: Math.round(entry.distance) }))

@@ -261,6 +261,18 @@ test("uses each representation of a way returned with both center and geometry",
   }
 });
 
+test("keeps the nearest geometry when map responses repeat a road", () => {
+  const point = { lat: 24, lon: 90 };
+  const way = { type: "way", id: 25, tags: { highway: "residential", smoothness: "impassable" } };
+  const far = { ...way, geometry: [{ lat: 24.001, lon: 90 }, { lat: 24.001, lon: 90.001 }] };
+  const near = { ...way, geometry: [{ lat: 24.0001, lon: 90 }, { lat: 24.0001, lon: 90.001 }] };
+  for (const elements of [[far, near], [near, far]]) {
+    const { road, damage } = findMapDetails(point, elements);
+    assert.equal(road?.distance, 11);
+    assert.deepEqual(damage.map(({ distance, lat }) => [distance, lat]), [[11, 24.0001]]);
+  }
+});
+
 test("prefers the complete mirror and preserves partial results if both mirrors fail", async (t) => {
   const mock = t.mock.method(globalThis, "fetch", async (url) => {
     if (url.includes("open-meteo")) return new Response(null, { status: 503 });
