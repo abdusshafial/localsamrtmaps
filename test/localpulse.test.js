@@ -357,6 +357,30 @@ test("shares a weather request across equivalent rounded coordinates", async (t)
   assert.equal(url.searchParams.get("longitude"), "-180.00");
 });
 
+test("refreshes cached rainfall when the observation reaches its age limit", async (t) => {
+  const initial = Date.UTC(2026, 0, 1, 12);
+  let now = initial;
+  t.mock.method(Date, "now", () => now);
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    const observed = calls++ === 0 ? initial - 59 * 60_000 : initial;
+    return Response.json({ current: {
+      precipitation: calls, interval: 900, time: new Date(observed).toISOString().slice(0, 16)
+    } });
+  });
+  const db = connect(t);
+  const get = async () => {
+    const response = await serve(new Request(origin + "/api/location/live?lat=22.7&lon=90.5"), db);
+    return (await response.json()).weather;
+  };
+  assert.equal((await get()).mm, 1);
+  now += 59_000;
+  assert.equal((await get()).mm, 1);
+  now += 1000;
+  assert.equal((await get()).mm, 2);
+  assert.equal(calls, 2);
+});
+
 test("omits weather with an invalid accumulation interval", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json({ current: {
     precipitation: 2, interval: 0, time: new Date().toISOString().slice(0, 16)

@@ -6,6 +6,7 @@ const roadRadius = 75;
 const metersPerDegree = 111195;
 const mapCache = new Map();
 const weatherCache = new Map();
+const weatherMaxAge = 60 * 60 * 1000;
 const endpoints = [
   "https://overpass.private.coffee/api/interpreter",
   "https://overpass-api.de/api/interpreter"
@@ -254,7 +255,8 @@ async function weatherEstimate(origin) {
       if (!Number.isFinite(current?.precipitation) || current.precipitation < 0 ||
           !Number.isFinite(current.interval) || current.interval <= 0) return null;
       const time = Date.parse(current.time + "Z");
-      if (!Number.isFinite(time) || Math.abs(Date.now() - time) > 60 * 60 * 1000) return null;
+      const now = Date.now();
+      if (!Number.isFinite(time) || time + weatherMaxAge <= now || time - weatherMaxAge > now) return null;
       return { mm: current.precipitation, interval: current.interval, time };
     } catch {
       return null;
@@ -263,7 +265,9 @@ async function weatherEstimate(origin) {
   const entry = { expires: Date.now() + 180000, result };
   weatherCache.set(key, entry);
   const estimate = await result;
-  if (!estimate && weatherCache.get(key) === entry) entry.expires = Date.now() + 15000;
+  if (weatherCache.get(key) === entry) {
+    entry.expires = estimate ? Math.min(entry.expires, estimate.time + weatherMaxAge) : Date.now() + 15000;
+  }
   return estimate;
 }
 const localPharmacy = {
