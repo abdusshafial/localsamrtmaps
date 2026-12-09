@@ -436,6 +436,15 @@ test("omits weather with an invalid accumulation interval", async (t) => {
   assert.equal((await response.json()).weather, null);
 });
 
+test("omits rainfall with an impossible observation date", async (t) => {
+  t.mock.method(Date, "now", () => Date.UTC(2026, 2, 1, 0, 15));
+  t.mock.method(globalThis, "fetch", async () => Response.json({ current: {
+    precipitation: 2, interval: 900, time: "2026-02-29T00:00"
+  } }));
+  const response = await serve(new Request(origin + "/api/location/live?lat=22.61&lon=90.5"), connect(t));
+  assert.equal((await response.json()).weather, null);
+});
+
 test("prevents caching location validation errors", async () => {
   for (const query of ["?lat=25", "?lat=86&lon=89", "?lat=25&lon=-181", "?lat=0x19&lon=89"]) {
     const response = await serve(new Request(origin + "/api/location" + query), {});

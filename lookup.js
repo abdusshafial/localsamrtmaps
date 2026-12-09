@@ -259,9 +259,12 @@ async function weatherEstimate(origin) {
       const { current } = await response.json();
       if (!Number.isFinite(current?.precipitation) || current.precipitation < 0 ||
           !Number.isFinite(current.interval) || current.interval <= 0) return null;
-      const time = Date.parse(current.time + "Z");
+      const timestamp = current.time;
+      if (typeof timestamp !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(timestamp)) return null;
+      const time = Date.parse(timestamp + "Z");
+      if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, timestamp.length) !== timestamp) return null;
       const now = Date.now();
-      if (!Number.isFinite(time) || time + weatherMaxAge <= now || time - weatherMaxAge > now) return null;
+      if (time + weatherMaxAge <= now || time - weatherMaxAge > now) return null;
       return { mm: current.precipitation, interval: current.interval, time };
     } catch {
       return null;
