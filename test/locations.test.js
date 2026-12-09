@@ -81,6 +81,12 @@ test("requires space for new bookmarks and allows existing bookmarks to be updat
   assert.deepEqual(savePoint(full.slice(1), [20, 0], "New")[0], { point: [20, 0], name: "New" });
 });
 
+test("stores canonical coordinates when refreshing a legacy bookmark", () => {
+  const current = [{ point: [25.55009, -180], name: "Home" }];
+  const saved = savePoint(current, [25.550094, 179.999999], "");
+  assert.deepEqual(saved, current);
+});
+
 test("trims saved names without splitting characters at the length limit", () => {
   const prefix = "a".repeat(59);
   const icon = "\u{1F4CD}";

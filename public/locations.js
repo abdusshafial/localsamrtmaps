@@ -53,7 +53,7 @@ export function savePoint(current, point, name) {
   const id = savedPointID(point);
   const previous = current.find((entry) => savedPointID(entry.point) === id);
   if (!previous && current.length >= savedPointLimit) return null;
-  return [{ point, name: normalizeSavedPointName(name) || previous?.name || "" },
+  return [{ point: normalizePoint(...point), name: normalizeSavedPointName(name) || previous?.name || "" },
     ...current.filter((entry) => savedPointID(entry.point) !== id)];
 }
 
