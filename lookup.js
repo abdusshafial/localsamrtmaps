@@ -121,7 +121,7 @@ export function findMapDetails(origin, elements) {
   ])), road };
 }
 
-async function requestMapData(origin, fallback) {
+async function requestMapData(origin, fallback, retry) {
   const point = origin.lat + "," + origin.lon;
   const nearby = "(around:" + searchRadius + "," + point + ")";
   const close = "(around:" + roadRadius + "," + point + ")";
@@ -129,7 +129,7 @@ async function requestMapData(origin, fallback) {
     ';nwr["atm"="yes"]["access"!="private"]' + nearby + ';);out center;(way["highway"]["highway"!~"^(construction|proposed|abandoned|razed)$"]' +
     close + ';way["highway"]["smoothness"="impassable"]' + nearby + ';);out geom;';
   let partialElements = [];
-  for (const endpoint of fallback ? endpoints.slice(0, 1) : endpoints) {
+  for (const endpoint of fallback && !retry ? endpoints.slice(0, 1) : endpoints) {
     try {
       const response = await fetch(endpoint + "?" + new URLSearchParams({ data: query }), {
         headers: { Accept: "application/json" }, signal: AbortSignal.timeout(fallback ? 3800 : 6500)
@@ -167,7 +167,7 @@ async function mapDetails(origin, retry) {
   }
   mapCache.delete(key);
   if (mapCache.size >= 64) mapCache.delete(mapCache.keys().next().value);
-  const entry = { expires: Date.now() + 300000, result: requestMapData(origin, snapshotFallback(origin)) };
+  const entry = { expires: Date.now() + 300000, result: requestMapData(origin, snapshotFallback(origin), retry) };
   mapCache.set(key, entry);
   const result = await entry.result;
   if (mapCache.get(key) === entry) {

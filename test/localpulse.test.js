@@ -373,6 +373,26 @@ test("uses the bundled Madhyapara map when requests fail", async (t) => {
   assert.equal(data.searchRadius, 1500);
 });
 
+test("tries the second map mirror when refreshing a cached snapshot", async (t) => {
+  let secondaryCalls = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.includes("overpass-api.de")) {
+      secondaryCalls++;
+      return Response.json({ elements: [] });
+    }
+    return new Response(null, { status: 503 });
+  });
+  const db = connect(t);
+  const get = async (suffix = "") => {
+    const response = await serve(new Request(origin + "/api/location?lat=25.551&lon=89.06561" + suffix), db);
+    return (await response.json()).map.source;
+  };
+  assert.equal(await get(), "snapshot");
+  assert.equal(secondaryCalls, 0);
+  assert.equal(await get("&retry=1"), "live");
+  assert.equal(secondaryCalls, 1);
+});
+
 test("shares a weather request across equivalent rounded coordinates", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
   const db = connect(t);
