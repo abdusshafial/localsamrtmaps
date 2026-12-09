@@ -41,7 +41,7 @@ export function findMapDetails(origin, elements) {
   const places = { pharmacy: [], toilets: [], ev: [], atm: [], damage: [] };
   let road = null;
   let roadDistance = Infinity;
-  const seenPlaces = new Set();
+  const identifiedPlaces = new Map();
   const damagedRoads = new Map();
   for (const item of elements) {
     if (!item || typeof item !== "object") continue;
@@ -56,13 +56,18 @@ export function findMapDetails(origin, elements) {
       for (const key of keys) {
         if (distance > searchRadius || !key || !Object.hasOwn(places, key)) continue;
         const placeID = identity && identity + "/" + key;
-        if (seenPlaces.has(placeID)) continue;
-        if (placeID) seenPlaces.add(placeID);
-        places[key].push({
+        const place = {
           lat: point.lat, lon: point.lon, distance,
           name, access: tags.access ?? null,
           open24: typeof tags.opening_hours === "string" && tags.opening_hours.trim() === "24/7"
-        });
+        };
+        const prior = identifiedPlaces.get(placeID);
+        if (prior) {
+          if (distance < prior.distance) Object.assign(prior, place);
+          continue;
+        }
+        if (placeID !== null) identifiedPlaces.set(placeID, place);
+        places[key].push(place);
       }
     }
     if (!tags.highway || retiredRoads.has(tags.highway) || restrictedAccess.has(tags.access) ||

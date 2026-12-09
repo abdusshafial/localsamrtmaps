@@ -244,6 +244,18 @@ test("deduplicates repeated map records without merging node and way IDs", () =>
   assert.equal(findMapDetails(point, [node, node, way]).pharmacy.length, 2);
 });
 
+test("keeps the closer position when mirrors repeat an amenity", () => {
+  const point = { lat: 24, lon: 90 };
+  const pharmacy = { type: "way", id: 1, tags: { amenity: "pharmacy", atm: "yes" } };
+  const far = { ...pharmacy, center: { lat: 24.005, lon: 90 } };
+  const near = { ...pharmacy, center: { lat: 24.001, lon: 90 } };
+  for (const elements of [[far, near], [near, far]]) {
+    const { pharmacy: results, atm } = findMapDetails(point, elements);
+    assert.deepEqual(results.map(({ lat, distance }) => [lat, distance]), [[24.001, 111]]);
+    assert.deepEqual(atm, results);
+  }
+});
+
 test("keeps a facility and its ATM visible as separate category results", () => {
   const point = { lat: 24, lon: 90 };
   const facility = { ...point, type: "node", id: 7,
