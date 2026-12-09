@@ -28,6 +28,7 @@ for (const node of document.querySelectorAll("[data-icon]")) node.innerHTML = ic
 
 const home = [25.55009, 89.06561];
 const homeZoom = 15;
+const weatherMaxAge = 60 * 60 * 1000;
 const digits = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 5, useGrouping: false });
 const date = new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
 const distance = (meters) => digits.format(meters) + " মিটার";
@@ -147,7 +148,7 @@ function renderLive() {
       : liveData?.reportsAvailable === false ? "স্থানীয় রিপোর্ট সেবায় এখন সংযোগ হচ্ছে না।" : unknown;
   }
   const weather = liveData?.weather;
-  $("rain-result").textContent = weather && now - weather.time < 3600000
+  $("rain-result").textContent = weather && now - weather.time < weatherMaxAge
     ? "আবহাওয়া মডেল · " + date.format(weather.time) + " পর্যন্ত " + digits.format(weather.interval / 60) +
       " মিনিটে " + digits.format(weather.mm) + " মিমি বৃষ্টিপাতের অনুমান।"
     : "বর্তমান বৃষ্টিপাতের অনুমান পাওয়া যায়নি।";
@@ -156,8 +157,10 @@ function renderLive() {
 function scheduleLive() {
   clearTimeout(liveTimer);
   if (!selection || document.hidden) return;
-  const remaining = Object.values(liveData?.alerts ?? {}).filter(Boolean)
-    .map((report) => report.expiresAt - Date.now()).filter((ms) => ms > 0);
+  const expiresAt = Object.values(liveData?.alerts ?? {}).filter(Boolean).map((report) => report.expiresAt);
+  if (liveData?.weather) expiresAt.push(liveData.weather.time + weatherMaxAge);
+  const now = Date.now();
+  const remaining = expiresAt.map((time) => time - now).filter((ms) => ms > 0);
   liveTimer = setTimeout(refreshLive, Math.min(30000, ...remaining) + 25);
 }
 
