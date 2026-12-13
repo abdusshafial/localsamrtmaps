@@ -247,6 +247,10 @@ async function nearbyReports(origin, db, liveOnly) {
   return { alerts, nodes };
 }
 
+function isFreshWeather(time, now) {
+  return time + weatherMaxAge > now && time - weatherMaxAge <= now;
+}
+
 async function weatherEstimate(origin) {
   const latitude = Number(origin.lat.toFixed(2)) || 0;
   const roundedLongitude = Number(origin.lon.toFixed(2));
@@ -271,8 +275,7 @@ async function weatherEstimate(origin) {
       if (typeof timestamp !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(timestamp)) return null;
       const time = Date.parse(timestamp + "Z");
       if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, timestamp.length) !== timestamp) return null;
-      const now = Date.now();
-      if (time + weatherMaxAge <= now || time - weatherMaxAge > now) return null;
+      if (!isFreshWeather(time, Date.now())) return null;
       return { mm: current.precipitation, interval: current.interval, time };
     } catch {
       return null;
@@ -306,7 +309,11 @@ export async function lookupLocation(request, db, liveOnly = false) {
     nearbyReports(origin, db, liveOnly),
     weatherEstimate(origin)
   ]);
-  const live = { alerts: reports.alerts ?? {}, weather, reportsAvailable: reports.alerts !== null };
+  const live = {
+    alerts: reports.alerts ?? {},
+    weather: weather && isFreshWeather(weather.time, Date.now()) ? weather : null,
+    reportsAvailable: reports.alerts !== null
+  };
   const headers = { "Cache-Control": "no-store" };
   if (liveOnly) return Response.json(live, { headers });
   const inMadhyapara = Math.hypot(...pointOffset(origin, { lat: 25.55009, lon: 89.06561 })) <= 1500;

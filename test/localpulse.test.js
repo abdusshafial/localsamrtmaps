@@ -480,6 +480,27 @@ test("refreshes cached rainfall when the observation reaches its age limit", asy
   assert.equal(calls, 2);
 });
 
+test("omits rainfall that expires while waiting for map data", async (t) => {
+  const initial = Date.UTC(2026, 0, 1, 12);
+  let now = initial;
+  t.mock.method(Date, "now", () => now);
+  const pendingMap = Promise.withResolvers();
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (!url.includes("open-meteo")) return pendingMap.promise;
+    return Response.json({ current: {
+      precipitation: 2, interval: 900, time: new Date(initial - 59 * 60_000).toISOString().slice(0, 16)
+    } });
+  });
+  const db = connect(t);
+  const params = "?lat=22.72&lon=90.5";
+  const pending = serve(new Request(origin + "/api/location" + params), db);
+  const live = await serve(new Request(origin + "/api/location/live" + params), db);
+  assert.equal((await live.json()).weather.mm, 2);
+  now += 60_000;
+  pendingMap.resolve(Response.json({ elements: [] }));
+  assert.equal((await (await pending).json()).live.weather, null);
+});
+
 test("omits weather with an invalid accumulation interval", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json({ current: {
     precipitation: 2, interval: 0, time: new Date().toISOString().slice(0, 16)
