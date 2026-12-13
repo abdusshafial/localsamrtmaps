@@ -84,6 +84,7 @@ export function findMapDetails(origin, elements) {
       const from = item.geometry[i - 1];
       const to = item.geometry[i];
       const lonDelta = longitudeDelta(from.lon, to.lon);
+      if (lonDelta === 0 && from.lat === to.lat) continue;
       const [ax, ay] = positions[i - 1];
       const bx = ax + lonDelta * scale;
       // Keep the segment continuous, then use the world copy nearest the lookup.

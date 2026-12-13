@@ -288,6 +288,16 @@ test("uses each representation of a way returned with both center and geometry",
   }
 });
 
+test("ignores a road whose vertices mark only one position", () => {
+  const point = { lat: 24, lon: -180 };
+  const details = findMapDetails(point, [{
+    tags: { highway: "residential", smoothness: "impassable" },
+    geometry: [point, { ...point, lon: 180 }, point]
+  }]);
+  assert.equal(details.road, null);
+  assert.deepEqual(details.damage, []);
+});
+
 test("keeps the nearest geometry when map responses repeat a road", () => {
   const point = { lat: 24, lon: 90 };
   const way = { type: "way", id: 25, tags: { highway: "residential", smoothness: "impassable" } };
