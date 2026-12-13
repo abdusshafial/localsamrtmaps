@@ -44,6 +44,21 @@ test("stores a report once, returns its original timestamps on retry and rejects
   assert.deepEqual(await listing.json(), { reports: [saved.report], hasCommunityReports: true });
 });
 
+test("accepts date-line report retries across either longitude representation", async (t) => {
+  const db = connect(t);
+  const submit = (entry) => serve(postReport(JSON.stringify(entry)), db);
+  const east = { ...report, longitude: 180 };
+  const west = { ...report, longitude: -180 };
+  const first = await submit(east);
+  assert.equal(first.status, 201);
+  assert.equal((await first.json()).report.longitude, -180);
+  assert.equal((await submit(west)).status, 201);
+  db.run("UPDATE reports SET longitude = 180 WHERE id = ?", report.id);
+  assert.equal((await submit(west)).status, 201);
+  assert.equal((await submit({ ...west, longitude: -179.99999 })).status, 409);
+  assert.equal(db.first("SELECT count(*) AS count FROM reports").count, 1);
+});
+
 test("stores and retries report text with an unpaired surrogate consistently", async (t) => {
   const db = connect(t);
   const entry = { ...report, place: "Market\uD800", note: "\uDC00Near the entrance" };

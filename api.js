@@ -7,6 +7,8 @@ const json = (content, status = 200) =>
   Response.json(content, { status, headers: { "Cache-Control": "no-store" } });
 const error = (message, status) => json({ error: message }, status);
 
+const reportLongitude = (longitude) => longitude === 180 ? -180 : longitude;
+
 function validateReport(body) {
   if (!body || typeof body !== "object") return null;
   const { id, category, latitude, longitude, radius, place, note, duration } = body;
@@ -19,7 +21,7 @@ function validateReport(body) {
 
   const live = categories[category].type === "live";
   if ((live && !durations.includes(duration)) || (!live && (duration !== null || radius !== 0))) return null;
-  return { id, category, latitude, longitude, radius,
+  return { id, category, latitude, longitude: reportLongitude(longitude), radius,
     place: place.trim().toWellFormed(), note: note.trim().toWellFormed(), duration };
 }
 
@@ -79,7 +81,8 @@ export async function handleReports(request, db) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
     id, category, latitude, longitude, radius, place, note, now, expiresAt);
   const saved = await db.first(`SELECT ${reportFields} FROM reports WHERE id = ?`, id);
-  if (saved.category !== category || saved.latitude !== latitude || saved.longitude !== longitude ||
+  if (saved.category !== category || saved.latitude !== latitude ||
+      reportLongitude(saved.longitude) !== longitude ||
       saved.radius !== radius || saved.place !== place || saved.note !== note ||
       (saved.expiresAt === null ? null : (saved.expiresAt - saved.createdAt) / 3_600_000) !== duration) {
     return error("এই রিপোর্ট আইডি আগেই ব্যবহৃত হয়েছে।", 409);
