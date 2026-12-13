@@ -403,6 +403,32 @@ test("tries the second map mirror when refreshing a cached snapshot", async (t) 
   assert.equal(secondaryCalls, 1);
 });
 
+test("honors an explicit retry while a lookup is falling back to the snapshot", async (t) => {
+  const firstMirror = Promise.withResolvers();
+  let primaryCalls = 0;
+  let secondaryCalls = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.includes("private.coffee") && ++primaryCalls === 1) return firstMirror.promise;
+    if (url.includes("overpass-api.de")) {
+      secondaryCalls++;
+      return Response.json({ elements: [] });
+    }
+    return new Response(null, { status: 503 });
+  });
+  const db = connect(t);
+  const get = async (suffix = "") => {
+    const response = await serve(new Request(origin + "/api/location?lat=25.552&lon=89.06561" + suffix), db);
+    return (await response.json()).map.source;
+  };
+  const initial = get();
+  const retries = [get("&retry=1"), get("&retry=1")];
+  firstMirror.resolve(new Response(null, { status: 503 }));
+  assert.equal(await initial, "snapshot");
+  assert.deepEqual(await Promise.all(retries), ["live", "live"]);
+  assert.equal(primaryCalls, 2);
+  assert.equal(secondaryCalls, 1);
+});
+
 test("shares a weather request across equivalent rounded coordinates", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
   const db = connect(t);

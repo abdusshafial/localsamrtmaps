@@ -163,12 +163,19 @@ function snapshotFallback(origin) {
 async function mapDetails(origin, retry) {
   const key = origin.lat + "," + origin.lon;
   const prior = mapCache.get(key);
-  if (prior && prior.expires > Date.now() && (!retry || !prior.source || prior.source === "live")) {
-    return prior.result;
+  if (prior && prior.expires > Date.now()) {
+    if (!retry || prior.source === "live") return prior.result;
+    if (!prior.source) {
+      if (prior.retry) return prior.result;
+      const result = await prior.result;
+      return result?.source === "snapshot" ? mapDetails(origin, true) : result;
+    }
   }
   mapCache.delete(key);
   if (mapCache.size >= 64) mapCache.delete(mapCache.keys().next().value);
-  const entry = { expires: Date.now() + 300000, result: requestMapData(origin, snapshotFallback(origin), retry) };
+  const entry = {
+    expires: Date.now() + 300000, retry, result: requestMapData(origin, snapshotFallback(origin), retry)
+  };
   mapCache.set(key, entry);
   const result = await entry.result;
   if (mapCache.get(key) === entry) {
