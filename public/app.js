@@ -232,7 +232,7 @@ function showDetails({ map: details, live, nodes, directory, searchRadius, roadR
 }
 
 async function inspect(rawLatitude, rawLongitude, retry = false, accuracy) {
-  if (Math.abs(rawLatitude) > 85) return notify("৮৫ ডিগ্রি অক্ষাংশের ভেতরে লোকেশন বেছে নিন।");
+  if (!Number.isFinite(rawLatitude) || !Number.isFinite(rawLongitude) || Math.abs(rawLatitude) > 85) return notify("৮৫ ডিগ্রি অক্ষাংশের ভেতরে লোকেশন বেছে নিন।");
   const point = normalizePoint(rawLatitude, rawLongitude);
   const [latitude, lon] = point;
   const changed = selection?.[0] !== latitude || selection[1] !== lon;
@@ -616,7 +616,9 @@ function setupMap() {
       ({ coords }) => {
         control.disabled = false;
         if (selection !== previousSelection) return;
-        map.setView([coords.latitude, coords.longitude], 16);
+        if (Number.isFinite(coords.longitude) && Math.abs(coords.latitude) <= 85) {
+          map.setView([coords.latitude, coords.longitude], 16);
+        }
         void inspect(coords.latitude, coords.longitude, false, coords.accuracy);
       },
       () => {
