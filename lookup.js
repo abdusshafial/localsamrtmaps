@@ -208,15 +208,15 @@ async function nearbyReports(origin, db, liveOnly) {
       (latitude - ?) * ? AS y`;
   const originValues = [origin.lon, origin.lon, metersPerLongitudeDegree(origin.lat), origin.lat, metersPerDegree];
   const alertsQuery = `WITH candidates AS (
-    SELECT id, category, note, created_at, expires_at, ${offsets},
+    SELECT id, category, place, note, created_at, expires_at, ${offsets},
       CASE WHEN radius = 0 THEN 100 ELSE radius END AS reach
     FROM reports WHERE expires_at > ? AND category IN (?, ?, ?) AND ${withinBounds}
   ), ranked AS (
-    SELECT category, note, created_at, expires_at,
+    SELECT category, place, note, created_at, expires_at,
       ROW_NUMBER() OVER (PARTITION BY category ORDER BY created_at DESC, id DESC) AS rank
     FROM candidates WHERE x * x + y * y <= reach * reach
   )
-  SELECT category, note, created_at AS createdAt, expires_at AS expiresAt FROM ranked WHERE rank = 1`;
+  SELECT category, place, note, created_at AS createdAt, expires_at AS expiresAt FROM ranked WHERE rank = 1`;
   const placeTypes = Object.keys(nodeTypes);
   const placesQuery = `WITH candidates AS (
     SELECT id, category, latitude, longitude, place, note, created_at, ${offsets}
@@ -234,8 +234,8 @@ async function nearbyReports(origin, db, liveOnly) {
     liveOnly ? [] : query(placesQuery, ...originValues, ...placeTypes, ...bounds, searchRadius ** 2)
   ]);
   const alerts = alertRows.status === "fulfilled" ? { power: null, flood: null, network: null } : null;
-  for (const { category, createdAt, expiresAt, note } of alertRows.value ?? []) {
-    alerts[category] = { at: createdAt, expiresAt, note };
+  for (const { category, createdAt, expiresAt, place, note } of alertRows.value ?? []) {
+    alerts[category] = { at: createdAt, expiresAt, place, note };
   }
   const nodes = placeRows.status === "fulfilled" ? { pharmacy: [], toilets: [], ev: [], atm: [], damage: [] } : {};
   for (const row of placeRows.value ?? []) {

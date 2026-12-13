@@ -160,6 +160,7 @@ test("returns a live report that crosses the antimeridian", async (t) => {
   const response = await serve(new Request(origin + "/api/location/live?lat=25&lon=-179.9999"), db);
   const { alerts, reportsAvailable, weather } = await response.json();
   assert.equal(reportsAvailable, true);
+  assert.equal(alerts.power.place, report.place);
   assert.equal(alerts.power.note, report.note);
   assert.equal(weather, null);
 
