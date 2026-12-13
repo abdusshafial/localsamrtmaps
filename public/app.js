@@ -161,7 +161,14 @@ function scheduleLive() {
   if (liveData?.weather) expiresAt.push(liveData.weather.time + weatherMaxAge);
   const now = Date.now();
   const remaining = expiresAt.map((time) => time - now).filter((ms) => ms > 0);
-  liveTimer = setTimeout(refreshLive, Math.min(30000, ...remaining) + 25);
+  liveTimer = setTimeout(() => {
+    if (liveRequest) {
+      renderLive();
+      scheduleLive();
+    } else {
+      void refreshLive();
+    }
+  }, Math.min(30000, ...remaining) + 25);
 }
 
 async function refreshLive() {
@@ -170,6 +177,7 @@ async function refreshLive() {
   const controller = new AbortController();
   liveRequest = controller;
   renderLive();
+  scheduleLive();
   try {
     const params = new URLSearchParams({ lat: point[0].toFixed(5), lon: point[1].toFixed(5) });
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(7000)]);
