@@ -95,6 +95,13 @@ test("trims saved names without splitting characters at the length limit", () =>
   assert.equal(stored[0].name, prefix.slice(1) + icon);
 });
 
+test("keeps a name stable when the limit falls on whitespace", () => {
+  const prefix = "a".repeat(59);
+  const saved = savePoint([], [25, 89], prefix + " more");
+  assert.equal(saved[0].name, prefix);
+  assert.deepEqual(readSavedPoints({ getItem: () => JSON.stringify(saved) }), saved);
+});
+
 test("retains existing names and capacity when merging a backup", () => {
   const current = [{ point: [25, 180], name: "Existing" }];
   const incoming = [{ point: [25, -180], name: "Duplicate" },

@@ -11,7 +11,7 @@ export const savedPointNameLimit = 60;
 
 export function normalizeSavedPointName(name) {
   if (typeof name !== "string") return "";
-  return name.trim().toWellFormed().slice(0, savedPointNameLimit).replace(/[\uD800-\uDBFF]$/, "");
+  return name.trim().toWellFormed().slice(0, savedPointNameLimit).replace(/[\uD800-\uDBFF]$/, "").trimEnd();
 }
 
 function savedEntry(value) {
