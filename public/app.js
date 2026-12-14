@@ -1,5 +1,5 @@
 import { categories, durations, radii } from "./categories.js";
-import { mergeSavedPoints, normalizePoint, normalizeSavedPointName, parsePoint, parseSavedBackup, readSavedPoints, savedPointID, savedPointKey, savedPointNameLimit, savePoint } from "./locations.js";
+import { mergeSavedPoints, normalizePoint, normalizeSavedPointName, parsePoint, parsePointPair, parseSavedBackup, readSavedPoints, savedPointID, savedPointKey, savedPointNameLimit, savePoint } from "./locations.js";
 
 const paths = {
   brand: '<path d="M19 10C19 15 12 21 12 21S5 15 5 10a7 7 0 1 1 14 0Z"/><path d="M8.5 10.5h2l1.2-2.5 1.1 4 1.1-1.5h1.6"/>',
@@ -642,14 +642,26 @@ function setupMap() {
   setupReportForm();
   setupSavedPoints();
   $("coordinates-panel").hidden = false;
-  $("coordinates-form").addEventListener("input", () => {
-    $("coordinates-status").textContent = "";
+  const coordinatesForm = $("coordinates-form");
+  const coordinateStatus = $("coordinates-status");
+  coordinatesForm.addEventListener("input", () => {
+    coordinateStatus.textContent = "";
   });
-  $("coordinates-form").addEventListener("submit", (event) => {
+  coordinatesForm.addEventListener("paste", (event) => {
+    const text = event.clipboardData?.getData("text/plain");
+    const point = text && parsePointPair(text);
+    if (!point) return;
+    event.preventDefault();
+    const [latitude, longitude] = point;
+    coordinatesForm.elements.latitude.value = String(latitude);
+    coordinatesForm.elements.longitude.value = String(longitude);
+    coordinateStatus.textContent = "";
+  });
+  coordinatesForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const point = parsePoint(fields.get("latitude"), fields.get("longitude"));
-    $("coordinates-status").textContent = point ? "" : "অক্ষাংশ −৮৫ থেকে ৮৫ এবং দ্রাঘিমাংশ −১৮০ থেকে ১৮০ লিখুন।";
+    coordinateStatus.textContent = point ? "" : "অক্ষাংশ −৮৫ থেকে ৮৫ এবং দ্রাঘিমাংশ −১৮০ থেকে ১৮০ লিখুন।";
     if (!point) return;
     $("coordinates-panel").open = false;
     map.setView(point, homeZoom);

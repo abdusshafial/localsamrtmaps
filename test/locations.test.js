@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mergeSavedPoints, normalizePoint, parsePoint, parseSavedBackup, readSavedPoints, savedPointID, savedPointKey, savePoint } from "../public/locations.js";
+import { mergeSavedPoints, normalizePoint, parsePoint, parsePointPair, parseSavedBackup, readSavedPoints, savedPointID, savedPointKey, savePoint } from "../public/locations.js";
 
 test("parses signed decimals in ASCII and Bengali", () => {
   assert.deepEqual(parsePoint(" 25.55009 ", "+89.06561"), [25.55009, 89.06561]);
   assert.deepEqual(parsePoint("২৫.৫৫০০৯", "−৮৯.০৬৫৬১"), [25.55009, -89.06561]);
+});
+
+test("parses pasted coordinate pairs using the same validation as the form", () => {
+  assert.deepEqual(parsePointPair("25.55009, -89.06561"), [25.55009, -89.06561]);
+  assert.deepEqual(parsePointPair("\u09E8\u09EB.\u09EB, \u09EE\u09EF"), [25.5, 89]);
+  for (const text of ["25.55", "25.55,", "25.55, 89.06, 1", "25.55, 181"]) {
+    assert.equal(parsePointPair(text), null);
+  }
 });
 
 test("requires both coordinates and checks their supported bounds", () => {

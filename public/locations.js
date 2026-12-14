@@ -66,6 +66,11 @@ export function readSavedPoints(storage) {
   }
 }
 
+export function parsePointPair(text) {
+  const coordinates = text.split(",");
+  return coordinates.length === 2 ? parsePoint(...coordinates) : null;
+}
+
 export function parsePoint(latitude, longitude) {
   if (!latitude?.trim() || !longitude?.trim()) return null;
   const lat = coordinateNumber(latitude);
