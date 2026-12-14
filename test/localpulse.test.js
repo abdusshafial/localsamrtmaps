@@ -314,6 +314,22 @@ test("ignores a road whose vertices mark only one position", () => {
   assert.deepEqual(details.damage, []);
 });
 
+test("ignores area outlines when finding a nearby road or obstruction", () => {
+  const point = { lat: 24, lon: 90 };
+  const plaza = {
+    tags: { highway: "pedestrian", area: "yes", surface: "paved", smoothness: "impassable" },
+    geometry: [point, { lat: 24, lon: 90.001 }, { lat: 24.001, lon: 90.001 }, point]
+  };
+  const street = {
+    tags: { highway: "residential", surface: "gravel", name: "Nearby street" },
+    geometry: [{ lat: 24.0002, lon: 90 }, { lat: 24.0002, lon: 90.001 }]
+  };
+  const { road, damage } = findMapDetails(point, [plaza, street]);
+  assert.equal(road?.name, "Nearby street");
+  assert.equal(road?.type, "unpaved");
+  assert.deepEqual(damage, []);
+});
+
 test("keeps the nearest geometry when map responses repeat a road", () => {
   const point = { lat: 24, lon: 90 };
   const way = { type: "way", id: 25, tags: { highway: "residential", smoothness: "impassable" } };

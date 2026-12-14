@@ -70,8 +70,8 @@ export function findMapDetails(origin, elements) {
         places[key].push(place);
       }
     }
-    if (!tags.highway || retiredRoads.has(tags.highway) || restrictedAccess.has(tags.access) ||
-        !Array.isArray(item.geometry)) continue;
+    if (!tags.highway || tags.area === "yes" || retiredRoads.has(tags.highway) ||
+        restrictedAccess.has(tags.access) || !Array.isArray(item.geometry)) continue;
     const positions = item.geometry.map((point) =>
       isMapPoint(point) ? pointOffset(origin, point) : null
     );
