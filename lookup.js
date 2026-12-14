@@ -168,7 +168,7 @@ async function mapDetails(origin, retry) {
     if (!prior.source) {
       if (prior.retry) return prior.result;
       const result = await prior.result;
-      return result?.source === "snapshot" ? mapDetails(origin, true) : result;
+      return result?.source === "live" ? result : mapDetails(origin, true);
     }
   }
   mapCache.delete(key);

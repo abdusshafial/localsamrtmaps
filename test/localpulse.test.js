@@ -390,6 +390,36 @@ test("explicit retries refresh partial maps and share requests already in progre
   assert.equal(overpassCalls, 3);
 });
 
+test("retries a pending lookup if its first result is partial or unavailable", async (t) => {
+  const firstMirrors = [Promise.withResolvers(), Promise.withResolvers()];
+  const points = [23.31, 23.32];
+  const calls = [0, 0];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.includes("open-meteo")) return new Response(null, { status: 503 });
+    const query = new URL(url).searchParams.get("data");
+    const index = points.findIndex((latitude) => query.includes(latitude + ",90"));
+    const call = ++calls[index];
+    if (call === 1) return firstMirrors[index].promise;
+    if (call === 2) return new Response(null, { status: 503 });
+    return Response.json({ elements: [] });
+  });
+  const db = connect(t);
+  const get = async (latitude, suffix = "") => {
+    const response = await serve(new Request(origin + "/api/location?lat=" + latitude + "&lon=90" + suffix), db);
+    return (await response.json()).map?.source ?? null;
+  };
+  for (const [index, latitude] of points.entries()) {
+    const initial = get(latitude);
+    const retries = [get(latitude, "&retry=1"), get(latitude, "&retry=1")];
+    firstMirrors[index].resolve(index === 0
+      ? Response.json({ elements: [{ lat: latitude, lon: 90, tags: { amenity: "pharmacy" } }], remark: "Partial" })
+      : new Response(null, { status: 503 }));
+    assert.equal(await initial, index === 0 ? "partial" : null);
+    assert.deepEqual(await Promise.all(retries), ["live", "live"]);
+  }
+  assert.deepEqual(calls, [3, 3]);
+});
+
 test("uses the bundled Madhyapara map when requests fail", async (t) => {
   t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
   const response = await serve(new Request(origin + "/api/location?lat=25.55009&lon=89.06561"), connect(t));
