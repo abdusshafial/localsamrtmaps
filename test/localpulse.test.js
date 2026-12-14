@@ -510,6 +510,32 @@ test("refreshes cached rainfall when the observation reaches its age limit", asy
   assert.equal(calls, 2);
 });
 
+test("returns the next active alert when a newer one expires during a map lookup", async (t) => {
+  const initial = Date.UTC(2026, 0, 1, 12);
+  let now = initial;
+  t.mock.method(Date, "now", () => now);
+  const pendingMap = Promise.withResolvers();
+  t.mock.method(globalThis, "fetch", (url) => url.includes("open-meteo")
+    ? new Response(null, { status: 503 })
+    : pendingMap.promise);
+
+  const db = connect(t);
+  const addAlert = (id, place, createdAt, expiresAt) => db.run(
+    "INSERT INTO reports (id, category, latitude, longitude, radius, place, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    id, "power", 22.75, 90.5, 150, place, createdAt, expiresAt
+  );
+  addAlert("older", "Older report", initial - 2000, initial + 2000);
+  addAlert("newer", "Newer report", initial - 1000, initial + 1000);
+
+  const params = "?lat=22.75&lon=90.5";
+  const pending = serve(new Request(origin + "/api/location" + params), db);
+  const current = await serve(new Request(origin + "/api/location/live" + params), db);
+  assert.equal((await current.json()).alerts.power.place, "Newer report");
+  now += 1000;
+  pendingMap.resolve(Response.json({ elements: [] }));
+  assert.equal((await (await pending).json()).live.alerts.power.place, "Older report");
+});
+
 test("omits rainfall that expires while waiting for map data", async (t) => {
   const initial = Date.UTC(2026, 0, 1, 12);
   let now = initial;

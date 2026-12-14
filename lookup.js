@@ -193,8 +193,7 @@ async function mapDetails(origin, retry) {
 const reportTypes = ["power", "flood", "network"];
 const nodeTypes = { pharmacy: "pharmacy", toilet: "toilets", ev: "ev", atm: "atm", road: "damage" };
 
-async function nearbyReports(origin, db, liveOnly) {
-  const time = Date.now();
+async function nearbyReports(origin, db, liveOnly, sourcesReady) {
   const latDelta = searchRadius / metersPerDegree;
   const lonDelta = latDelta / Math.cos(origin.lat * Math.PI / 180);
   const west = origin.lon - lonDelta;
@@ -230,12 +229,13 @@ async function nearbyReports(origin, db, liveOnly) {
   FROM ranked ORDER BY rank, distance_squared, category LIMIT 200`;
   const query = async (sql, ...values) => db.all(sql, ...values);
   const [alertRows, placeRows] = await Promise.allSettled([
-    query(alertsQuery, ...originValues, time, ...reportTypes, ...bounds),
+    sourcesReady.then(() => query(alertsQuery, ...originValues, Date.now(), ...reportTypes, ...bounds)),
     liveOnly ? [] : query(placesQuery, ...originValues, ...placeTypes, ...bounds, searchRadius ** 2)
   ]);
   const alerts = alertRows.status === "fulfilled" ? { power: null, flood: null, network: null } : null;
+  const now = Date.now();
   for (const { category, createdAt, expiresAt, place, note } of alertRows.value ?? []) {
-    alerts[category] = { at: createdAt, expiresAt, place, note };
+    if (expiresAt > now) alerts[category] = { at: createdAt, expiresAt, place, note };
   }
   const nodes = placeRows.status === "fulfilled" ? { pharmacy: [], toilets: [], ev: [], atm: [], damage: [] } : {};
   for (const row of placeRows.value ?? []) {
@@ -304,10 +304,13 @@ export async function lookupLocation(request, db, liveOnly = false) {
 
   const [lat, lon] = normalizePoint(...point);
   const origin = { lat, lon };
-  const [map, reports, weather] = await Promise.all([
+  const sourcesReady = Promise.all([
     liveOnly ? null : mapDetails(origin, params.get("retry") === "1"),
-    nearbyReports(origin, db, liveOnly),
     weatherEstimate(origin)
+  ]);
+  const [[map, weather], reports] = await Promise.all([
+    sourcesReady,
+    nearbyReports(origin, db, liveOnly, sourcesReady)
   ]);
   const live = {
     alerts: reports.alerts ?? {},
